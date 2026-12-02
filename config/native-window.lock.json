@@ -1,0 +1,34 @@
+{
+  "qemu": {
+    "path": ".local/compat-lab/boss-contract/r36/qemu-system-arm-memtx",
+    "sha256": "0e5e3c6bda9caf27df13166a6aff9971b9d98b7c5b9558cb9e4499c68c6a8c8e"
+  },
+  "kernel": {
+    "path": ".local/recovery-research/unpacked-4.01/firmware.tar_unpacked/0700_part_image/dev/nflasha3_unpacked_unpacked/vmlinux.bin",
+    "sha256": "7bd6240cc295c81f042e66f1d471916d4039cfed3e0435c706afbd88a0780c81"
+  },
+  "initrd": {
+    "path": ".local/compat-lab/qemu-research/a7rii-4.01/shell-candidate/minimal-root.cramfs",
+    "sha256": "73c563ea15edbbb741c5f59f4ce5796f884a6eaca5002493c49e7718f258dec9"
+  },
+  "nand": {
+    "path": ".local/compat-lab/storage-android/nand-synthetic.raw",
+    "sha256": "991a0d7144cd336fb2336731825cadc7065900b08d77aa9e2822588db51ddde7"
+  },
+  "commands": {
+    "path": "tools/virtual_camera_inputs/native-start.commands",
+    "sha256": "94475b326b270a0e8ca0ced7f38438ba4663dcea7383b238f0e278228366c2cd"
+  },
+  "kemco": {
+    "path": ".local/compat-lab/sugilite-window/kemco-fonts.txt",
+    "sha256": "22cd10773f3e4936e36010be185a0cf8248433e8b37c1fb411ed74d0fa665640"
+  },
+  "bootparams": {
+    "path": ".local/compat-lab/storage-android/synthetic-bootparams.bin",
+    "sha256": "f28eb91029e9fa045e9151fe479787540ad3f7054ddb3dd7da05ed3f6e491631"
+  },
+  "rootfs": {
+    "path": ".local/compat-lab/sugilite-window/native-fonts-root.cramfs",
+    "sha256": "fca35c1c52d1dd66e9e77998620fe349a0d8fa6ca20d7decda290f34577a2e18"
+  }
+}

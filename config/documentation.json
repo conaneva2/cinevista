@@ -160,6 +160,12 @@
       "role": "研究手册",
       "owner_role": "change-author-and-maintainer",
       "update_when": "新研究证据、结论修订、接续断点或公开范围变化"
+    },
+    {
+      "path": "docs/EMULATOR_BUILD.md",
+      "role": "模拟器运行与验收",
+      "owner_role": "emulator-maintainer",
+      "update_when": "启动入口、硬件证据或上游接入变化"
     }
   ]
 }

@@ -16,3 +16,5 @@ Before importing: preserve upstream notices; document exact copied paths and mod
 ## QEMU source patch exception
 
 The root MIT license does not cover emulator/qemu patches. Patch 0001 follows LGPL-2.1-or-later; 0002–0007 follow GPL-2.0-or-later. Full upstream license texts, original provenance and modification notices are in emulator/qemu/README.md. No QEMU binary or Sony firmware is distributed.
+
+The host-only P3D command decoder comes from ivica00/bionz-x-research, commit `2ed054042736695f1dce2ded0bd6491611523475`. The unmodified `src/a6400/execution/dmp_p3d.py` and its MIT license are in `third_party/bionz_x_p3d/`, with per-file digests in `SHA256SUMS`. Copyright (c) 2026 ivica00. The upstream module credits Park SungHyun (Oein) for the A5000 command-format documentation (CC BY 4.0). Only the host command decoder is invoked. The A6000 WBI reader is an optional, separate upstream program.

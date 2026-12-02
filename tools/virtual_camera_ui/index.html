@@ -3,9 +3,9 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>幕野 · 虚拟相机</title><link rel="stylesheet" href="/style.css"></head>
 <body>
-<header><a class="brand" href="/">幕野 <span>CineVista</span></a><span class="version">虚拟相机 / 开发预览 0.1</span></header>
+<header><a class="brand" href="/">幕野 <span>CineVista</span></a><span class="version">虚拟相机 / 原生窗口实验</span></header>
 <main>
-<div class="intro"><div><p class="eyebrow">A7R II · 固件 4.01</p><h1>在电脑里，先试一次。</h1><p>背屏操作台已连接本地 QEMU。当前可验证原版 Linux 与部分 Sony 驱动启动。</p></div><span class="offline"><i></i> 本地隔离运行</span></div>
+<div class="intro"><div><p class="eyebrow">A7R II · 固件 4.01</p><h1>A7R II 固件启动台</h1><p>按启动键可运行原版内核和窗口启动程序，查看它们交给 GPU 的首批命令。</p></div><span class="offline"><i></i> 本地隔离运行</span></div>
 <div class="workspace">
 <section class="camera-wrap" aria-label="相机背面控制台">
 <div class="camera">
@@ -28,7 +28,12 @@
 </div>
 <p class="control-note">方向键切换控制台页面，Enter 确认，Esc 返回。机身按键尚未接入 Sony 固件。</p>
 </section>
-<aside><p class="eyebrow">本次实验</p><h2 id="session-title">准备就绪</h2><p id="session-detail">每次启动使用独立进程和新的日志目录，最长运行 110 秒。</p><div class="rule"></div><h3>已经接入</h3><ul><li>原版 4.01 Linux 内核</li><li>从固件快照恢复的日志配置</li><li>原版驱动及固件内存预留</li></ul><h3>仍需完成</h3><ul class="pending"><li>Sony 核心库与窗口服务</li><li>Android 桌面、APK 启动</li><li>安装中断与重启保留测试</li></ul><p class="boundary">模拟器通过的项目只代表已覆盖的条件；当前版本不提供真机安全保证。</p><p id="notice" role="status" aria-live="polite"></p></aside>
+<aside><p class="eyebrow">本次启动</p><h2 id="session-title">等待开机</h2><p id="session-detail">本机隔离启动，最长观察 150 秒。</p>
+<div class="rule"></div><h3>原生图形链路</h3>
+<dl class="observations"><dt>图形驱动加载</dt><dd id="gles-status">待采样</dd><dt>首批命令</dt><dd id="gpu-batch">待采样</dd><dt>上游 P3D 解码</dt><dd id="community-status">待核对</dd><dt>GPU 中断 76</dt><dd id="irq-count">待采样</dd><dt>虚拟盘基线</dt><dd id="medium-status">待校验</dd></dl>
+<details id="batch-details" hidden><summary>查看寄存器和值</summary><ol id="gpu-commands"></ol></details>
+<h3>整机验收</h3><ul class="pending"><li>固件绘制机背首帧</li><li>用机背按键进入 Android 应用菜单</li><li>安装 APK 后冷启动，再验证断电恢复</li></ul>
+<p id="notice" role="status" aria-live="polite"></p></aside>
 </div>
 <footer><span>固件、实验输入和日志均留在本机</span><span>未接入 USB / 网络设备</span></footer>
 </main><script src="/app.js"></script></body></html>

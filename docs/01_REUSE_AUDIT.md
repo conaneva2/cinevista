@@ -1,3 +1,7 @@
+# 2026-12-02｜R39 实际接入的上游组件
+
+MIT 的 ivica00/bionz-x-research 固定在 2ed05404，原样保留模块、MIT 许可证和字节哈希，仅调用主机解码器。voxivoid/a6000-qemu 固定在 62cf3bc5，调用外部 WBI 读取脚本；Oein 的资料保留作者与源链接。本轮采用既有 QEMU 和 fwtool，不新增包依赖。接入范围、验证和限制见[构建说明](EMULATOR_BUILD.md)。
+
 # 2026-12-02：新增社区模拟实现与复用边界
 
 R38参考Oein/a5000-cfw 31544423、ivica00/bionz-x-research 2ed05404、Derek2011cc/A7M3-Firmware-QEMU-Boot-Experiment cf97ab65、voxivoid/a6000-qemu 62cf3bc。固定完整提交、逐文件blob/hash及许可；18份选定文本共384216字节，另有小型索引开销。没有复制第三方实现到产品、下载固件或新增依赖。来源链接与逐项拒绝理由见技术链路4e。

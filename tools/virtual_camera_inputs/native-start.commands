@@ -1,0 +1,48 @@
+echo CV_ANDROID_OSAL_PREPARE
+/bin/busybox insmod /kmod/devno.ko
+/bin/busybox insmod /kmod/osal_utm.ko
+/bin/busybox insmod /kmod/osal_uipc.ko
+/bin/busybox cat /proc/devices
+/bin/busybox cat /proc/modules
+/bin/busybox mknod /dev/uipc c 251 207
+/bin/busybox mkdir -p /tmp/native
+/bin/busybox cat /payload/native-* | /bin/busybox tar -xf - -C /tmp/native
+/bin/busybox tar -xf /payload/fonts.tar -C /tmp/native
+/bin/busybox mkdir -p /tmp/images
+/bin/busybox mount --bind /tmp/native/tmp/images /tmp/images
+/bin/busybox mount --bind /tmp/native/usr /usr
+/bin/busybox mount --bind /tmp/native/lib /lib
+export LD_LIBRARY_PATH=/usr/lib:/lib
+/bin/busybox insmod /usr/kmod/utimer.ko
+/bin/busybox mount -t tmpfs -o size=13m tmpfs /setting
+/bin/busybox cp /tmp/native/setting/Backup.bin /setting/Backup.bin
+/bin/busybox insmod /usr/kmod/backup.ko Backup_load=1
+echo BACKUP_INSMOD_STATUS=$?
+/bin/busybox cp /payload/ulogio.bin /setting/ulogio.bin
+/bin/busybox insmod /kmod/osal_ulogio.ko ulogio_initfile=/setting/ulogio.bin
+echo ULOGIO_INSMOD_STATUS=$?
+/payload/ulogio.elf logaddr 97 0
+/bin/busybox insmod /kmod/stream.ko
+echo STREAM_INSMOD_STATUS=$?
+/bin/busybox mknod /dev/stream c 249 7
+/bin/busybox cp /payload/DmmConfig.bin /setting/DmmConfig.bin
+/bin/busybox insmod /kmod/dmm.ko DmmConfig=/setting/DmmConfig.bin
+echo DMM_INSMOD_STATUS=$?
+/bin/busybox sleep 1
+/bin/busybox cat /proc/udm/dmm_info
+/bin/busybox insmod /kmod/grm_ma.ko
+echo GRM_MA_INSMOD_STATUS=$?
+/bin/busybox insmod /kmod/grm_gles.ko
+echo GRM_GLES_INSMOD_STATUS=$?
+/bin/busybox mknod /dev/dmpgles2 c 248 29
+export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+/bin/busybox mknod /dev/uinput c 10 223
+/bin/busybox chmod 644 /dev/uinput
+/bin/busybox cat /proc/misc
+/bin/busybox ls -l /usr/share/app/fontlist.dat /tmp/images
+/usr/bin/bootin.elf &
+echo BOOTIN_PID=$!
+/bin/busybox sleep 15
+/bin/busybox cat /proc/interrupts
+/bin/busybox cat /proc/meminfo
+echo CV_LAB_DONE

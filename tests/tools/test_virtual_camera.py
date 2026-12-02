@@ -1,4 +1,5 @@
 import sys
+import struct
 import unittest
 import json
 import tempfile
@@ -7,6 +8,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
 from virtual_camera import Console, boot_status, safe_asset
+from native_window import command, first_submission
+from gpu_observation import compare_batch
 
 
 class VirtualCameraContracts(unittest.TestCase):
@@ -29,6 +32,61 @@ class VirtualCameraContracts(unittest.TestCase):
         self.assertEqual(safe_asset('/'), 'index.html')
         for path in ('/../config.json', '/.local/firmware', '/%2e%2e/a', '/server.py'):
             self.assertIsNone(safe_asset(path))
+
+    def test_native_probe_keeps_unknown_irq_separate_from_zero(self):
+        sample = boot_status('/ # echo GRM_GLES_INSMOD_STATUS=0', True)
+        self.assertFalse(sample['gles'])
+        self.assertIsNone(sample['gpu_interrupts'])
+        sample = boot_status('GRM_GLES_INSMOD_STATUS=0\n 76: 0 GIC dmpgles2\n', False)
+        self.assertTrue(sample['gles'])
+        self.assertEqual(sample['gpu_interrupts'], 0)
+        self.assertFalse(sample['android'])
+
+    def test_first_batch_never_borrows_a_later_completion(self):
+        trace = ('sugi-fetch: submit addr=0x1000 units=1 bytes=8\n'
+                 'sugi-fetch: unit=0 id=0x0116 value=0x1234\n'
+                 'sugi-fetch: submit addr=0x2000 units=1 bytes=8\n'
+                 'sugi-fetch: blocked reason=other\n')
+        first = first_submission(trace)
+        self.assertEqual((first['units'], first['size'], len(first['commands'])), (1, 8, 1))
+        self.assertIsNone(first['stop'])
+
+    def test_native_completed_probe_keeps_gpu_block_visible(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            c = self.console_fixture(root)
+            c.mode, c.output = 'native', root
+            c.process = Mock()
+            c.process.poll.return_value = 0
+            (root / 'result.json').write_text(json.dumps({
+                'state': 'probe_finished', 'nand_base_unchanged': True}))
+            (root / 'serial.log').write_text('CV_LAB_DONE\n 76: 0 GIC dmpgles2\n')
+            (root / 'mmio.log').write_text('sugi-fetch: submit addr=0x100 units=4 bytes=32\n'
+                'sugi-fetch: blocked reason=execution-unimplemented decoded=4 dma-writes=0 irq=0\n')
+            status = c.status()
+            self.assertEqual(status['state'], 'gpu_blocked')
+            self.assertTrue(status['nand_base_unchanged'])
+            self.assertFalse(status['android'])
+            self.assertFalse(status['apk'])
+
+    def test_upstream_marker_is_data_and_keeps_guest_result_separate(self):
+        submission = {'units': 1, 'commands': [
+            {'index': 0, 'register': '0x0010', 'value': '0x12345678'}]}
+        raw = struct.pack('<II', 0x0010f000, 0x12345678)
+        self.assertEqual(compare_batch(raw[:-1], submission)['state'], 'incomplete')
+        parsed = compare_batch(raw, submission)
+        self.assertEqual(parsed['state'], 'agrees')
+        self.assertTrue(parsed['marker_seen'])
+        self.assertFalse({'irq', 'android', 'completed'} & parsed.keys())
+        # Equal decoded registers alone would miss a changed header or row order.
+        self.assertEqual(compare_batch(raw[:4] + bytes(4), submission)['state'], 'differs')
+
+    def test_native_launch_uses_disposable_medium_and_strict_ecc(self):
+        files = {k: Path(k) for k in ('qemu', 'kernel', 'initrd', 'nand', 'kemco', 'rootfs', 'bootparams')}
+        args = command(files, Path('session'))
+        self.assertIn('snapshot=on', args[args.index('-drive') + 1])
+        self.assertIn('bionz_nand.strict-ecc=on', args)
+        self.assertEqual(args[args.index('-nic') + 1], 'none')
 
     def console_fixture(self, root):
         (root / 'config').mkdir()

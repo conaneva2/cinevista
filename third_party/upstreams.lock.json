@@ -106,6 +106,18 @@
       "included_code": false,
       "vendored": false,
       "scope": "runtime hardware interface and reset/persistence distinction; no asset/code imported this revision"
+    },
+    {
+      "id": "ivica00-p3d",
+      "repo": "ivica00/bionz-x-research",
+      "commit": "2ed054042736695f1dce2ded0bd6491611523475",
+      "license": "MIT",
+      "decision": "adopt",
+      "included_code": true,
+      "license_file": "third_party/bionz_x_p3d/LICENSE",
+      "vendored": true,
+      "scope": "Unmodified host-only P3dCommandListDecoder. Its finalized flag does not feed guest memory, registers, IRQs or execution. Format documentation credited to Park SungHyun (Oein).",
+      "sha256_manifest": "third_party/bionz_x_p3d/SHA256SUMS"
     }
   ]
 }

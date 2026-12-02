@@ -965,9 +965,10 @@
         "handoff/runs/20261023T022306Z-sugilite-diagnostics/SESSION.md",
         "docs/research/TECHNICAL.md",
         "docs/research/EVIDENCE.md",
-        "docs/research/CONTINUATION.md"
+        "docs/research/CONTINUATION.md",
+        "docs/EMULATOR_BUILD.md"
       ],
-      "note": "R38：新社区完成简化不能移植；两份4.01原库12项命令头实验通过，两机单块写擦失败输出静态核实。GPU完成、ECC写回、BOSS及原生挂载仍阻塞，无新固件启动。"
+      "note": "R39：机背按键可启动原窗口实验。4.01 首包经社区解码器与快照核合；尚缺 GPU 执行到中断及 BOSS/持久存储；桌面和 APK 未通过。"
     },
     {
       "id": "G09",
@@ -1069,9 +1070,10 @@
         "handoff/runs/20261023T022306Z-sugilite-diagnostics/SESSION.md",
         "docs/research/TECHNICAL.md",
         "docs/research/EVIDENCE.md",
-        "docs/research/CONTINUATION.md"
+        "docs/research/CONTINUATION.md",
+        "docs/EMULATOR_BUILD.md"
       ],
-      "note": "R38：新社区完成简化不能移植；两份4.01原库12项命令头实验通过，两机单块写擦失败输出静态核实。GPU完成、ECC写回、BOSS及原生挂载仍阻塞，无新固件启动。"
+      "note": "R39：机背按键可启动原窗口实验。4.01 首包经社区解码器与快照核合；尚缺 GPU 执行到中断及 BOSS/持久存储；桌面和 APK 未通过。"
     },
     {
       "id": "G12",

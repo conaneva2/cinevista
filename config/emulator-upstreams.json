@@ -1,0 +1,22 @@
+[
+  {
+    "repo": "voxivoid/a6000-qemu",
+    "reviewed": "62cf3bc5dcb77cfe5ce34605a1ed883fe9ae3887",
+    "scope": "同代 CXD90014 存储、显示和输入"
+  },
+  {
+    "repo": "Oein/a5000-cfw",
+    "reviewed": "31544423ac7238ccb17e66e1c42b4adf6894f024",
+    "scope": "同代 GPU 命令格式与显示模型"
+  },
+  {
+    "repo": "ivica00/bionz-x-research",
+    "reviewed": "2ed054042736695f1dce2ded0bd6491611523475",
+    "scope": "已接入主机 P3D 解码器；同库 A6000 分支作对照"
+  },
+  {
+    "repo": "Derek2011cc/A7M3-Firmware-QEMU-Boot-Experiment",
+    "reviewed": "cf97ab659aadf78fc16c52750aed3c23704d7e95",
+    "scope": "后代显示栈的参考"
+  }
+]

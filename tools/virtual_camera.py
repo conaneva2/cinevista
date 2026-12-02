@@ -18,6 +18,8 @@ import sys
 import threading
 import time
 
+from native_window import first_submission
+
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'tools/virtual_camera_ui'
 
@@ -29,12 +31,15 @@ def safe_asset(path):
 def boot_status(serial, running):
     lines = set(serial.replace('\r', '').splitlines())
     error = any(x in serial for x in ('Entering exception monitor.', 'Kernel panic', 'Out of memory:'))
+    interrupts = re.findall(r'^\s*76:[ \t]+(\d+)[ \t]+GIC[ \t]+dmpgles2[ \t]*$', serial.replace('\r', ''), re.M)
     completed = 'CV_LAB_DONE' in lines
     return {
         'state': 'stopped_at_error' if error else 'running' if running else 'probe_finished' if completed else 'off',
         'linux': 'CV_STORAGE_LAB_READY' in lines,
         'ulogio': 'ULOGIO_INSMOD_STATUS=0' in lines,
         'dmm': 'DMM_INSMOD_STATUS=0' in lines,
+        'gles': 'GRM_GLES_INSMOD_STATUS=0' in lines,
+        'gpu_interrupts': int(interrupts[-1]) if interrupts else None,
         'ma': 'GRM_MA_INSMOD_STATUS=0' in lines,
         # These require explicit independent acceptance evidence. Neither driver
         # success nor a short quiet log constitutes Android or APK success.
@@ -47,6 +52,7 @@ class Console:
     def __init__(self, root=ROOT):
         self.root = root
         self.config = json.loads((root / 'config/virtual-camera.lock.json').read_text())
+        self.mode = 'baseline'
         self.process = None
         self.output = None
         self.log = None
@@ -57,27 +63,40 @@ class Console:
     def running(self):
         return self.process is not None and self.process.poll() is None
 
-    def start(self):
+    def start(self, mode='baseline'):
         with self.lock:
             if self.running():
                 raise ValueError('模拟器已经在运行。')
             if not (self.root / '.local/CAMERA_WRITE_HOLD').exists():
                 raise ValueError('缺少相机操作暂停标记，已停止。')
-            for name, digest in self.config['inputs'].items():
-                p = self.root / name
-                if not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest() != digest:
-                    raise ValueError('实验输入缺失或已变化：' + name)
             name = 'console-' + time.strftime('%Y%m%dT%H%M%S') + '-' + secrets.token_hex(3)
-            runner = self.root / self.config['runner']
-            self.output = runner.parent / name
-            command = [sys.executable, str(runner), name, '110',
-                       str(self.root / self.config['commands']), *self.config['flags']]
+            if mode == 'native':
+                parent = self.root / '.local/virtual-camera/sessions'
+                parent.mkdir(parents=True, exist_ok=True)
+                # The runner verifies every input before starting QEMU.
+                command = [sys.executable, str(self.root / 'tools/native_window.py'), '--session', name]
+            elif mode == 'baseline':
+                for path, digest in self.config['inputs'].items():
+                    source = self.root / path
+                    if not source.is_file() or hashlib.sha256(source.read_bytes()).hexdigest() != digest:
+                        raise ValueError('实验输入缺失或已变化：' + path)
+                runner = self.root / self.config['runner']
+                parent = runner.parent
+                command = [sys.executable, str(runner), name, '110',
+                           str(self.root / self.config['commands']), *self.config['flags']]
+            else:
+                raise ValueError('未知的启动配置。')
+            log = (parent / (name + '.host.log')).open('x')
+            try:
+                process = subprocess.Popen(command, cwd=self.root, stdin=subprocess.DEVNULL,
+                                           stdout=log, stderr=log, start_new_session=True)
+            except OSError:
+                log.close()
+                raise
             if self.log:
                 self.log.close()
-            self.log = (runner.parent / (name + '.host.log')).open('w')
             self.user_stopped = False
-            self.process = subprocess.Popen(command, cwd=self.root, stdin=subprocess.DEVNULL,
-                                            stdout=self.log, stderr=self.log, start_new_session=True)
+            self.mode, self.output, self.log, self.process = mode, parent / name, log, process
 
     def stop(self):
         with self.lock:
@@ -96,11 +115,16 @@ class Console:
                 self.log = None
 
     def status(self):
+        with self.lock:
+            return self._status()
+
+    def _status(self):
         serial = ''
         if self.output and (self.output / 'serial.log').exists():
             serial = (self.output / 'serial.log').read_text(errors='replace')
-        result = boot_status(serial, self.running())
-        result.update(token=self.token, profile=self.config['profile'], running=self.running(),
+        running = self.running()
+        result = boot_status(serial, running)
+        result.update(token=self.token, profile=self.config['profile'], mode=self.mode, running=running,
                       session=self.output.name if self.output else None)
         # Keep real lines only, excluding the kernel's long loading spinner.
         lines = [re.sub(r'[\x00-\x08\x0b-\x1f]', '', line) for line in serial.splitlines()
@@ -114,6 +138,24 @@ class Console:
                     result['state'] = 'host_error'
                 elif not result['completed']:
                     result['state'] = 'probe_incomplete'
+        result.update(submission=None, nand_base_unchanged=None, community_decoder=None)
+        if self.mode == 'native' and self.output:
+            trace = self.output / 'mmio.log'
+            if trace.is_file():
+                result['submission'] = first_submission(trace.read_text(errors='replace'))
+            report = self.output / 'result.json'
+            if report.is_file():
+                data = json.loads(report.read_text())
+                result['nand_base_unchanged'] = data.get('nand_base_unchanged')
+                result['community_decoder'] = data.get('community_decoder')
+                if not (running or self.user_stopped or result['error']):
+                    if data['state'] == 'timed_out':
+                        result['state'] = 'probe_incomplete'
+                    elif data['state'] == 'host_error':
+                        result['state'] = 'host_error'
+                        result['input_error'] = data.get('error', '')
+                    elif result['completed'] and ((result['submission'] or {}).get('stop') or '').startswith('execution-unimplemented '):
+                        result['state'] = 'gpu_blocked'
         return result
 
 
@@ -151,10 +193,13 @@ def serve(port):
             expected = 'http://127.0.0.1:' + str(self.server.server_port)
             if not self.allowed() or origin not in (None, expected) or self.headers.get('X-Console-Token') != console.token:
                 return self.reply(403, {'error': '请从本机控制台操作。'})
-            if self.path not in ('/api/start', '/api/stop') or self.headers.get('Content-Length', '0') != '0':
+            if self.path not in ('/api/start', '/api/start-native', '/api/stop') or self.headers.get('Content-Length', '0') != '0':
                 return self.reply(400, {'error': '不支持此操作。'})
             try:
-                console.start() if self.path.endswith('start') else console.stop()
+                if self.path == '/api/stop':
+                    console.stop()
+                else:
+                    console.start('native' if self.path == '/api/start-native' else 'baseline')
                 self.reply(200, console.status())
             except (ValueError, OSError) as exc:
                 self.reply(409, {'error': str(exc)})
