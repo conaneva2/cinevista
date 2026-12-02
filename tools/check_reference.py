@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Compare the Java geometry against the retained v0.1 Python oracle."""
 import pathlib, sys, random, subprocess, json, math
+import tempfile
 from run_evidence import write_evidence, run_dir
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'reference'))
@@ -13,7 +14,15 @@ for i in range(3000):
     policy='expanded' if i%3==0 else 'compact'; cap=None if i%2==0 else r.randint(200,8000)
     expected.append(asdict(plan_frame(w,h,s,a,ox,oy,policy,cap,1)))
     rows.append(f'{w} {h} {s} {a if a is not None else "auto"} {ox} {oy} {policy} {cap if cap is not None else "none"}')
-p=subprocess.run(['java','-cp',str(ROOT/'build/host/classes'),'org.cinevista.tests.PlanOracle'],input='\n'.join(rows)+'\n',text=True,capture_output=True,check=True)
+# PlanOracle writes a result for each line it reads. Spool the input so a
+# full output pipe cannot block both the reader and the writer on macOS.
+with tempfile.TemporaryFile(mode='w+', encoding='utf-8') as input_rows:
+    input_rows.write('\n'.join(rows)+'\n')
+    input_rows.seek(0)
+    p = subprocess.run(
+        ['java', '-cp', str(ROOT/'build/host/classes'), 'org.cinevista.tests.PlanOracle'],
+        stdin=input_rows, text=True, capture_output=True, check=True,
+    )
 actual=[json.loads(x) for x in p.stdout.splitlines()]
 assert len(actual)==len(expected)
 def compare(a,b,path=''):

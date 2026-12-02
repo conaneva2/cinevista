@@ -1,5 +1,5 @@
 {
-  "date": "2026-10-25",
+  "date": "2026-12-02",
   "scope": "Source-only public snapshot; no proprietary inputs or old Git history",
   "host_check_exit_code": 0,
   "patches_apply_to_pinned_base": true,
@@ -82,8 +82,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 36807,
-      "sha256": "8f2e8372d0835d78f4681c15ad91d7a794d645ea69555831219f5b759952a2a9"
+      "bytes": 37479,
+      "sha256": "c26a55ec8c6ad5b6c942bbaff91b4a5d0d8bcd57e2ec022ac95909da660bfa1d"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -97,8 +97,8 @@
     },
     {
       "path": "PROJECT_STATUS.md",
-      "bytes": 56281,
-      "sha256": "75012eb784b9dc74068f7a618fde7a77757fa3b97ee44106bac9d9e72abff24c"
+      "bytes": 57267,
+      "sha256": "4c2494f1818c7dd0e8bce15d4c1d2ce98e60ee93a5179ef1ed3c931ffaced69c"
     },
     {
       "path": "README.md",
@@ -117,8 +117,8 @@
     },
     {
       "path": "TODO.md",
-      "bytes": 7687,
-      "sha256": "1a7b5469539c8093d8054db9cf36f822288d57331f03692785d132e2580e64b3"
+      "bytes": 7713,
+      "sha256": "7ef1721822fd1e8c0c62b0c2292eb810c3c995022471cea2963cd3adb67bed8a"
     },
     {
       "path": "VERSION",
@@ -287,8 +287,8 @@
     },
     {
       "path": "docs/01_REUSE_AUDIT.md",
-      "bytes": 47857,
-      "sha256": "116cfa9d2971bb0f2b7e945e6366ef719216263fa94c843331468e5db9e7ff8f"
+      "bytes": 48876,
+      "sha256": "211265ad64ceb83aee7b6480db714ae82b9ec9e7bce2cc57f6919019f6a6c308"
     },
     {
       "path": "docs/02_ARCHITECTURE.md",
@@ -502,28 +502,28 @@
     },
     {
       "path": "docs/research/CONTINUATION.md",
-      "bytes": 13357,
-      "sha256": "5450e4b5969bd725856232251a6cf6b6e7be730845ad550698ac135fae56e5aa"
+      "bytes": 14980,
+      "sha256": "16d5b6219803231716f6bb8857c83a1cc8c1a2945e948ca4a129e2dd0066ee83"
     },
     {
       "path": "docs/research/EVIDENCE.md",
-      "bytes": 17890,
-      "sha256": "4e067d999c8c103c802e89b6106524f9d401db1e45ae21d98bf1d02c8a97dc63"
+      "bytes": 18303,
+      "sha256": "bcd1d4437436b9c2891ca502abe10d9905ca4865af6116c99452c0ba4cf9a585"
     },
     {
       "path": "docs/research/HISTORY.md",
-      "bytes": 17007,
-      "sha256": "e4d163e7533b6adc24b0069e08c556301d5e6d35fcaf674d5b338d90eeca88e0"
+      "bytes": 17566,
+      "sha256": "37b3cb4bfd7ab39e7cdfcef4eb14ab5f1b4bebc6463211197bd54696289d78f4"
     },
     {
       "path": "docs/research/README.md",
-      "bytes": 5713,
-      "sha256": "1dd26155f25c852179b2358d998eb086942b2d14491df23b881b2e2ea945f274"
+      "bytes": 5920,
+      "sha256": "a4dab595e11a52283774298f9d29e8ca79732f5d89f47938293347b256dcb1ad"
     },
     {
       "path": "docs/research/TECHNICAL.md",
-      "bytes": 71008,
-      "sha256": "58e0c9926797b833526a95424ae9084f5a00f162bec43f3d27cb2acbf75949c8"
+      "bytes": 78382,
+      "sha256": "32d819de024617caca47d73e944927f6d438c5ae44eb0471f571cec08f1405ef"
     },
     {
       "path": "emulator/qemu/0001-tci-nonexec-buffer.patch",
@@ -607,8 +607,8 @@
     },
     {
       "path": "handoff/task-board.json",
-      "bytes": 49204,
-      "sha256": "c1695793e5404cc8b50fdbf8fe5c82a8dc662e8019407270403f974838f5ad24"
+      "bytes": 49230,
+      "sha256": "2818f795a17afbdb33de3003d4e43c478d61b5f6176d17fedfcd66c971aa2479"
     },
     {
       "path": "host/src/org/cinevista/host/ImageExporter.java",
@@ -937,8 +937,8 @@
     },
     {
       "path": "tools/check_reference.py",
-      "bytes": 1644,
-      "sha256": "e1870ccdbf18fb4aa5aba9f576d2f7fb9c31534e3a72c8d9bddaa400589ee96b"
+      "bytes": 1971,
+      "sha256": "ddff9ed91a6ea5dcd397228c0feaa4577f09ab0ce82a43072f3c6bea02ff9d0f"
     },
     {
       "path": "tools/compat_lab/__init__.py",
@@ -1071,21 +1071,22 @@
     "verified_source_files": 207
   },
   "latest_research": {
-    "evidence_id": "R37",
-    "scope": "Original Sony/A6000 post-read caller instruction slices with supplied results and request state; mode-5 page-end boundary. No NAND controller transfer, ECC execution or firmware boot. No matched BOSS payload.",
-    "cross_and_integrity_checks_passed": 19,
-    "instruction_slice_cases_passed": 18,
-    "initial_debug_setup_failure_cases_completed": 0,
+    "evidence_id": "R38",
+    "scope": "4.01 CPU command packing, original display copy with guarded buffers and PSC submissions observed in RAM. Cross-model single-block failure output checked statically.",
+    "cpu_command_header_cases": 12,
+    "cpu_pixel_copy_cases": 6,
+    "cpu_psc_submission_cases": 3,
+    "selected_public_source_blobs_verified": 18,
     "firmware_boots": 0,
     "controller_transfers": 0,
-    "completion_proven": false,
+    "gpu_irq_producer_validated": false,
+    "matching_boss_payloads_found": 0,
     "public_raw_evidence": false
   },
-  "latest_research_round": "R37",
-  "latest_research_static_checks": 19,
+  "latest_research_round": "R38",
   "latest_research_new_boot_tests": 0,
   "latest_research_controller_test_cases": 0,
-  "latest_research_instruction_slice_cases": 18,
+  "latest_research_instruction_slice_cases": 12,
   "patch_count": 7,
   "qemu_source_match_scope": {
     "matched_files": 5,
