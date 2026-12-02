@@ -97,8 +97,8 @@
     },
     {
       "path": "PROJECT_STATUS.md",
-      "bytes": 59954,
-      "sha256": "4b4aab6acfca70b40dfc07a293079863b11472f4538430feaf4ac43bb704521c"
+      "bytes": 60243,
+      "sha256": "7f93cb727f85c88e2411867ed40b99f282ffb3f7739ba9c3f743b1e50c4b3054"
     },
     {
       "path": "README.md",
@@ -542,8 +542,8 @@
     },
     {
       "path": "docs/research/NAND_RESET_RESUME_401.md",
-      "bytes": 6490,
-      "sha256": "1612b88b27ef520247e27e27344a80c273826d919345beb9c4f0fce131a21186"
+      "bytes": 8703,
+      "sha256": "228fd97fd06ec7e0aaa820d09c262c4f667948dac2940206881a8c8e20a94755"
     },
     {
       "path": "docs/research/README.md",
@@ -952,8 +952,8 @@
     },
     {
       "path": "tests/tools/test_warm_resume.py",
-      "bytes": 8120,
-      "sha256": "5f0176f09399df402a9bc7f4d7de3db7d545607f00dbd3a29867618e5dbf0b9f"
+      "bytes": 9164,
+      "sha256": "34d06e6b173b2327e70355bb2cd806b9da73eb889c793c63a54be87e5d46f843"
     },
     {
       "path": "tests/tools/test_window_buffers.py",
@@ -1091,14 +1091,19 @@
       "sha256": "5a0a87d18b97f899ba945104c2fc17fe3447085a8224a0c1e1b5d86665d9ab7b"
     },
     {
+      "path": "tools/check_stock_nand_state.py",
+      "bytes": 2731,
+      "sha256": "022dc6dac8ce559006424fad607051758c0606a3b75280b453de1d4680798b4d"
+    },
+    {
       "path": "tools/check_window_snapshot.py",
       "bytes": 7953,
       "sha256": "889528239d5f3073d7273e456f6b583846c7b4a96d2032aded7dfd1c76d59fba"
     },
     {
       "path": "tools/community_warm_resume.py",
-      "bytes": 23040,
-      "sha256": "c8172f5b15a79394ac4696983404cbb9f999d919c235718c5a18761bcff73b96"
+      "bytes": 23438,
+      "sha256": "38ccf71a4658a843866f5b64948433c3e747f0529ddc04e0feadf3796ea397cb"
     },
     {
       "path": "tools/compat_lab/__init__.py",
@@ -1286,12 +1291,23 @@
     "bank_irq_enable": 8,
     "global_irq_enable": 1,
     "medium_hash_unchanged": true,
-    "host_tests": 138,
+    "host_tests": 139,
     "reference_tests": 14,
     "old_checkpoint_replayed": true,
     "native_storage_mounted": false,
     "android_desktop": false,
-    "apk_installed": false
+    "apk_installed": false,
+    "stock_driver_irq": {
+      "bank_accumulator": 12288,
+      "dma_accumulator": 64,
+      "wake_flag": 1
+    },
+    "live_timeout_wait_driver_irq": {
+      "bank_accumulator": 0,
+      "dma_accumulator": 0,
+      "wake_flag": 0
+    },
+    "target_observations_from_final_console_runs": 2
   },
   "latest_research_round": "R45",
   "latest_research_new_boot_tests": 2,

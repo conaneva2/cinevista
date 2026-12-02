@@ -12,6 +12,7 @@ import tempfile
 import time
 
 from check_a6000_wbi import WBI_SHA
+from check_stock_nand_state import MODULE_BASE, TEXT_OFFSET, accumulator_object, driver_irq_state
 from native_window import digest
 from probe_warm_resume import loader_rom, PM_STACK
 from warm_resume import DDR_START, DDR_END
@@ -24,7 +25,8 @@ FLUSH_ENTRY, FLUSH_BARRIER, FLUSH_RETURN = 0x40049ecc, 0x40049ef0, 0x400438b4
 ENABLE_CPUS, BOOT_SECONDARY, SECONDARY_START = 0x402d7330, 0x402df0d8, 0x402debf0
 NAND_CONFIG = 0x14013b
 NAND_RESET, NAND_IRQ_WAIT, NAND_POLL, NAND_WAIT_RETURN = 0x3f019d24, 0x3f019a04, 0x3f019b2c, 0x3f019d30
-NAND_POINTS = {NAND_RESET: 'command', NAND_IRQ_WAIT: 'irq_wait', NAND_POLL: 'poll', NAND_WAIT_RETURN: 'returned'}
+NAND_POINTS = {NAND_RESET: 'command', NAND_IRQ_WAIT: 'irq_wait', NAND_POLL: 'poll', NAND_WAIT_RETURN: 'returned',
+               0x3f019a48: 'enter_timeout_wait'}
 DPM_NOIRQ = 0x401cb810
 RESUME_POINTS = (FLUSH_ENTRY, FLUSH_BARRIER, FLUSH_RETURN, ENABLE_CPUS, BOOT_SECONDARY, SECONDARY_START)
 EXCEPTIONS = {0xffff000c: 'prefetch_abort', 0xffff0010: 'data_abort'}
@@ -143,6 +145,12 @@ class DebugReader:
             raise ValueError('ARM 寄存器读数不完整。')
         return int.from_bytes(value, 'little')
 
+    def memory(self, address, size):
+        data = bytes.fromhex(self.command(f'm{address:x},{size:x}'))
+        if len(data) != size:
+            raise ValueError('客体内存读数不完整。')
+        return data
+
     def breakpoint(self, addr, enable):
         if self.command(('%s1,%x,4' % ('Z' if enable else 'z', addr))) != 'OK':
             raise ValueError('QEMU 无法设置观测点。')
@@ -209,13 +217,15 @@ def connect(path, stack):
     return sock
 
 
-def sample_nand(rsp, monitor, pc, signal, samples, instructions):
+def sample_nand(rsp, monitor, pc, signal, samples, driver, address):
     if not signal.startswith('T05') or 'thread:01' not in signal[3:].split(';'):
         return
-    if rsp.command('Hg01') != 'OK' or rsp.command(f'm{pc:x},4') != instructions[pc]:
+    offset = TEXT_OFFSET + pc - MODULE_BASE
+    if rsp.command('Hg01') != 'OK' or rsp.memory(pc, 4) != driver[offset:offset + 4]:
         raise ValueError('存储观测点与 4.01 原驱动不符。')
     samples[NAND_POINTS[pc]] = dict(r3=rsp.register(3), r4=rsp.register(4), status=monitor.physical_word(0x20410),
-                                    enable=monitor.physical_word(0x20420), global_enable=monitor.physical_word(0x200f0))
+                                    enable=monitor.physical_word(0x20420), global_enable=monitor.physical_word(0x200f0),
+                                    driver_irq_state=driver_irq_state(rsp.memory, address))
 
 
 def nand_irq_counts(memory):
@@ -243,7 +253,7 @@ def waiting_for_masked_reset(report):
             and 'returned' not in samples and 'poll' not in samples)
 
 
-def observe(process, work, memory, wbi, read_wbi, header, report, entry_bytes, nand_instructions=None):
+def observe(process, work, memory, wbi, read_wbi, header, report, entry_bytes, driver=None):
     with ExitStack() as cleanup:
         rsp = DebugReader(connect(work / 'cpu', cleanup))
         cleanup.callback(rsp.stream.close)
@@ -291,6 +301,8 @@ def observe(process, work, memory, wbi, read_wbi, header, report, entry_bytes, n
             points = {FLUSH_ENTRY, FLUSH_BARRIER, FLUSH_RETURN, DPM_NOIRQ}
         if report.get('storage_profile') == 'direct_reset_bank0':
             report['nand_irq172_before'] = nand_irq_counts(memory)
+            accumulator_addr = accumulator_object(rsp.memory, driver)
+            report['nand_driver_at_syscore'] = driver_irq_state(rsp.memory, accumulator_addr)
         for addr in points:
             rsp.breakpoint(addr, True)
         try:
@@ -305,13 +317,13 @@ def observe(process, work, memory, wbi, read_wbi, header, report, entry_bytes, n
                         report['last_stop']['fault_pc'] = hex((rsp.register(14) - 8) & 0xffffffff)
                     break
                 if pc in NAND_POINTS:
-                    sample_nand(rsp, monitor, pc, sig, report['nand_samples'], nand_instructions)
+                    sample_nand(rsp, monitor, pc, sig, report['nand_samples'], driver, accumulator_addr)
                 else:
                     observe_resume_point(rsp, pc, sig, report['broadcast'])
                 if strict and pc in (FLUSH_ENTRY, FLUSH_RETURN, DPM_NOIRQ):
                     label = {FLUSH_ENTRY: 'flush_entry', FLUSH_RETURN: 'flush_return', DPM_NOIRQ: 'device_resume'}[pc]
                     report['broadcast'].setdefault('wdt_ticks', {})[label] = monitor.physical_word(0xf240200c)
-                if pc == DPM_NOIRQ and nand_instructions and report['broadcast'].get('device_resume_noirq'):
+                if pc == DPM_NOIRQ and driver and report['broadcast'].get('device_resume_noirq'):
                     # lld runs in the later device callback. Keep these breakpoints
                     # out of the preceding page flush and secondary-core handshake.
                     for address in NAND_POINTS:
@@ -382,15 +394,12 @@ def probe(root=ROOT):
         if digest(path) != expected:
             raise ValueError('输入哈希与已验证的构建不匹配：' + path.name)
     bank = None
-    nand_instructions = None
+    driver = None
     if engine is reset_build:
         module = wbi.parent / 'nflasha7_unpacked_unpacked/kmod/lld.ko'
         if digest(module) != reset_build['lld_sha256']:
             raise ValueError('NAND 观测点依赖匹配的 4.01 lld 模块。')
-        # Fixed ELF .text offset and restored address for precisely this module.
-        with module.open('rb') as driver:
-            nand_instructions = {pc: os.pread(driver.fileno(), 4, 52 + pc - 0x3f011000).hex()
-                                 for pc in NAND_POINTS}
+        driver = module.read_bytes()
         media = inputs['nand']
         bank = root / media['path']
         if digest(bank) != media['sha256']:
@@ -427,7 +436,7 @@ def probe(root=ROOT):
                     if proc.poll() is not None or time.monotonic() >= limit:
                         raise ValueError('社区 QEMU 板级初始化失败。')
                     time.sleep(0.02)
-                observe(proc, work, memory, source, readWbi, header, report, entry_bytes, nand_instructions)
+                observe(proc, work, memory, source, readWbi, header, report, entry_bytes, driver)
             finally:
                 if proc.poll() is None:
                     proc.terminate()

@@ -60,6 +60,25 @@ class WarmResumeTests(unittest.TestCase):
 
 
 class CommunityWarmTests(unittest.TestCase):
+    def test_nand_accumulators_come_from_the_relocated_driver_object(self):
+        from check_stock_nand_state import ACCESS_SLICES, MODULE_BASE, OBJECT_LITERALS, TEXT_OFFSET
+        from check_stock_nand_state import accumulator_object, driver_irq_state
+        driver = bytes(range(256)) * 160
+        memory = {MODULE_BASE + off: driver[TEXT_OFFSET + off:TEXT_OFFSET + off + length]
+                  for off, length in ACCESS_SLICES}
+        address = 0x3f01e258
+        memory.update({MODULE_BASE + off: struct.pack('<I', address) for off in OBJECT_LITERALS})
+        memory[address] = struct.pack('<III', 0x3000, 0x40, 1)
+
+        def read(pos, size):
+            return memory[pos][:size]
+
+        self.assertEqual(driver_irq_state(read, accumulator_object(read, driver)),
+                         dict(bank_accumulator=0x3000, dma_accumulator=0x40, wake_flag=1))
+        memory[MODULE_BASE + OBJECT_LITERALS[1]] = struct.pack('<I', address + 4)
+        with self.assertRaises(ValueError):
+            accumulator_object(read, driver)
+
     def test_reset_wait_requires_matching_guest_observations(self):
         from community_warm_resume import waiting_for_masked_reset
         counts = [0, 4, 0, 0]
