@@ -1,0 +1,83 @@
+--- a/hw/arm/sony_a6000.c
++++ b/hw/arm/sony_a6000.c
+@@ -188,6 +188,8 @@
+     bool rtc_set_valid;
+     int rtc_ack;                    /* replies that still echo rtc_set */
+     bool rtc_lost;
++    bool omit_nand_hle;
++    MemoryRegion nand_config;
+     bool wifi_off;                  /* wifi=off: mmc1 bus left empty */
+     /* E-mount lens (docs/reference/RE_LENS_EMOUNT.md section 5) */
+     char *lens;
+@@ -1790,7 +1792,7 @@
+     memory_region_init_ram(&s->arm7_sram, NULL, "a6k.arm7-sram", 16 * KiB,
+                            &error_fatal);
+     memory_region_add_subregion(sysmem, 0x00000000, &s->arm7_sram);
+-    {
++    if (!s->omit_nand_hle) {
+         static const uint32_t nand_devinfo[13] = {
+             0x00000000, 0xc0000c00, 0x00000006, 0x00000001, 0x00000800,
+             0x0000002e, 0x00000005, 0x0000c350, 0, 0, 0, 0, 0x00000004,
+@@ -2291,16 +2293,24 @@
+     }
+ 
+     /* NAND subsystem: controller regs (GIC 172) + ARM7 sub-CPU I/O (170) */
+-    dev = qdev_new("cxd90014-nand");
+-    if (s->nand_file) {
+-        qdev_prop_set_string(dev, "file", s->nand_file);
+-    }
+-    sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
+-    sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, 0x00020000);
+-    sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1, 0x00011000);
+-    sysbus_mmio_map(SYS_BUS_DEVICE(dev), 2, 0xF2900000);    /* clkrst3 */
+-    sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0, pic[GIC_ID(172)]);
+-    sysbus_connect_irq(SYS_BUS_DEVICE(dev), 1, pic[GIC_ID(170)]);
++    if (!s->omit_nand_hle) {
++        dev = qdev_new("cxd90014-nand");
++        if (s->nand_file) {
++            qdev_prop_set_string(dev, "file", s->nand_file);
++        }
++        sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
++        sysbus_mmio_map(SYS_BUS_DEVICE(dev), 0, 0x00020000);
++        sysbus_mmio_map(SYS_BUS_DEVICE(dev), 1, 0x00011000);
++        sysbus_mmio_map(SYS_BUS_DEVICE(dev), 2, 0xF2900000);    /* clkrst3 */
++        sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0, pic[GIC_ID(172)]);
++        sysbus_connect_irq(SYS_BUS_DEVICE(dev), 1, pic[GIC_ID(170)]);
++    } else {
++        /* The 4.01 wake image preserves the last value written to this word.
++         * Its runner supplies that word before the first guest instruction. */
++        memory_region_init_ram(&s->nand_config, NULL, "a6k.nand-config",
++                               sizeof(uint32_t), &error_fatal);
++        memory_region_add_subregion(sysmem, 0x202a0, &s->nand_config);
++    }
+ 
+     /* Provisioning window: a host image (e.g. backup/NAND.BIN, the logical
+      * /dev/nflasha) exposed read-only at PA 0x40000000 for the factory-style
+@@ -2433,6 +2443,16 @@
+ static void a6k_set_warmres(Object *o, bool v, Error **errp)
+ {
+     A6K_MACHINE(o)->warm_resume = v;
++}
++
++static bool a6k_get_nand_hle(Object *o, Error **errp)
++{
++    return !A6K_MACHINE(o)->omit_nand_hle;
++}
++
++static void a6k_set_nand_hle(Object *o, bool enabled, Error **errp)
++{
++    A6K_MACHINE(o)->omit_nand_hle = !enabled;
+ }
+ 
+ static bool a6k_get_wifi(Object *o, Error **errp)
+@@ -2758,6 +2778,10 @@
+         "HOST:PORT TCP server on UART2 (when no third -serial is given); "
+         "implies console=ttyAM1");
+ 
++    object_class_property_add_bool(oc, "nand-hle", a6k_get_nand_hle,
++                                   a6k_set_nand_hle);
++    object_class_property_set_description(oc, "nand-hle",
++        "Provide A6000 NAND boot data and mailbox/controller emulation");
+     object_class_property_add_bool(oc, "wifi", a6k_get_wifi, a6k_set_wifi);
+     object_class_property_set_description(oc, "wifi",
+         "AR6003 SDIO Wi-Fi module on mmc1 (default on = stock hardware); "

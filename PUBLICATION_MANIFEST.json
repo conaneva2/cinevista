@@ -82,8 +82,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 39056,
-      "sha256": "2df84ca3423e9cc612dfdcf341d46653d3a4df4f641143150ec0facb7a17547a"
+      "bytes": 39311,
+      "sha256": "8bc45c29890306d4972290da8dd9635c16d81bfd5a3e721208a3a3fcaf54259e"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -97,8 +97,8 @@
     },
     {
       "path": "PROJECT_STATUS.md",
-      "bytes": 59281,
-      "sha256": "51afae548259cb8978083e9562d7f32c655d5546ccb6b98cf71e0447b74ad7e5"
+      "bytes": 59613,
+      "sha256": "49e4e7c5030cc4328e4deb3bc4a50d472a027dda4be117422e61e222f6c91f36"
     },
     {
       "path": "README.md",
@@ -117,8 +117,8 @@
     },
     {
       "path": "TODO.md",
-      "bytes": 7693,
-      "sha256": "134da82f00b62ad0978daac3faebe2a9fd75966eb65f8f7a4e9abb56faa1cead"
+      "bytes": 7659,
+      "sha256": "57c682163c5025fa67e156f431605c5d528beb2f684ebc36b68a5cefabfcf285"
     },
     {
       "path": "VERSION",
@@ -217,8 +217,8 @@
     },
     {
       "path": "config/community-warm.lock.json",
-      "bytes": 879,
-      "sha256": "08042e9053d4257bc68226b8a333c61a626eaf9ce57217aaecb1582793e0bfbf"
+      "bytes": 1543,
+      "sha256": "7bb0ece6892d51bb27ecdb1c182a34862850a6d36d95eb4c331ec657a073b5f6"
     },
     {
       "path": "config/documentation.json",
@@ -227,8 +227,8 @@
     },
     {
       "path": "config/emulator-upstreams.json",
-      "bytes": 1260,
-      "sha256": "86d062d96f2df2e2cb17a77e2d7349f31c2422d16b1daef6cb86e6bd3030da48"
+      "bytes": 1930,
+      "sha256": "062f9ddf5ca455cdcba891801a79c7430f43a7c22e6d81f825ab43086cac280e"
     },
     {
       "path": "config/install-boot-lab.lock.json",
@@ -302,8 +302,8 @@
     },
     {
       "path": "docs/01_REUSE_AUDIT.md",
-      "bytes": 51033,
-      "sha256": "4c3da391b3e68228a31703eba09843151b98b61bc93d5eb8fa492ddb1054f2dc"
+      "bytes": 51310,
+      "sha256": "065b02e2ac267a3956bcff566a4a2cfe66e2e9b5bc2f05763fb9e1eebdcf1784"
     },
     {
       "path": "docs/02_ARCHITECTURE.md",
@@ -402,8 +402,8 @@
     },
     {
       "path": "docs/EMULATOR_BUILD.md",
-      "bytes": 9442,
-      "sha256": "f430a909e04f6504be21f28cb6d72b261c212296a80c30e8143c3d7cfcacd33e"
+      "bytes": 9388,
+      "sha256": "6ca6ae294dcf5de595a2a7bbdb0551c4b91b997094a6d8947db22dc6234e6eb1"
     },
     {
       "path": "docs/ENGINEERING_AUDIT.md",
@@ -432,8 +432,8 @@
     },
     {
       "path": "docs/USER_GUIDE.md",
-      "bytes": 6012,
-      "sha256": "50eb652574906d2236c0be411ca0d996b636b8a267c81c92ac2aa32a3effb616"
+      "bytes": 6196,
+      "sha256": "0ecc278f8e4df89ece293ee624d39a05e5a3123809c8b1fbff4f48b11c8cd709"
     },
     {
       "path": "docs/VIRTUAL_CAMERA.md",
@@ -527,8 +527,8 @@
     },
     {
       "path": "docs/research/CONTINUATION.md",
-      "bytes": 16131,
-      "sha256": "1f0ae42d1c48f593cf63f9f0571f904179b4b1df082e804c5956452945bb09c6"
+      "bytes": 16348,
+      "sha256": "6ca37b74ba8a1310feaad2747ec09cd6b9167e8d4c65f37be3b43af87726afe7"
     },
     {
       "path": "docs/research/EVIDENCE.md",
@@ -542,13 +542,18 @@
     },
     {
       "path": "docs/research/README.md",
-      "bytes": 6020,
-      "sha256": "fd4ac4af0875d883ebe36be41850ca1eb7fbc625dc1eef4d9b0fbeed0a6f9d6d"
+      "bytes": 6114,
+      "sha256": "c0e323326047f13691df216d7435afacc242161de49dacdc697e65c24a82663a"
     },
     {
       "path": "docs/research/RESUME_CHECKPOINT_401.md",
       "bytes": 5912,
       "sha256": "06a8ed07c3745d4639a8b37369d468f011c4daf069cc9fb09507519efa3bfc62"
+    },
+    {
+      "path": "docs/research/SMP_RESUME_401.md",
+      "bytes": 7298,
+      "sha256": "90ed55fa4fc7a8629f7a37880f63b878d32c1b6d7f1e2d7c74691ff73c94cdea"
     },
     {
       "path": "docs/research/TECHNICAL.md",
@@ -571,14 +576,34 @@
       "sha256": "44f7302bc56ccd92e1952f6086376ad8cd422dc6263e75361021e4a0e5afc7d9"
     },
     {
+      "path": "emulator/community-qemu/0003-skip-empty-tlb-tables-on-page-flush.patch",
+      "bytes": 787,
+      "sha256": "ad3973c851ebf8fc5c1af7765deb919ee11e0a0513db04c6a6b1a08da9333c21"
+    },
+    {
+      "path": "emulator/community-qemu/0004-reduce-round-robin-host-interval.patch",
+      "bytes": 422,
+      "sha256": "95ab5705729b4129084ad097b8a05569d7b8801d5ad9fa100490d9a16665bdf4"
+    },
+    {
+      "path": "emulator/community-qemu/0005-allow-omitting-a6000-storage-responder.patch",
+      "bytes": 3638,
+      "sha256": "c902b6499139584238735f7be8bd335c243927ec788962b83eeb77c555521c38"
+    },
+    {
       "path": "emulator/community-qemu/COPYING",
       "bytes": 17992,
       "sha256": "6f04ae8364d0079a192b14635f4b1da294ce18724c034c39a6a41d1b09df6100"
     },
     {
       "path": "emulator/community-qemu/README.md",
-      "bytes": 1433,
-      "sha256": "d7d8c224d029610d07ec3cd0ad2ba610bbf174289282197c395fe4442d3cb8e8"
+      "bytes": 1783,
+      "sha256": "6a18a212e10f4b3c344aca024b8be3aa44d1d26f410e9b7c5175b84d6606cb02"
+    },
+    {
+      "path": "emulator/community-qemu/fixtures/broadcast.S",
+      "bytes": 1184,
+      "sha256": "17887e2f44b0f55b1fec86710fb394579f21ffd26944f03fe92c7285f779edb6"
     },
     {
       "path": "emulator/qemu/0001-tci-nonexec-buffer.patch",
@@ -662,8 +687,8 @@
     },
     {
       "path": "handoff/task-board.json",
-      "bytes": 49560,
-      "sha256": "fc9160c78c6f90f3444d8c9a84efd2e8ec2ba4fef31274a99158d63762e4e91c"
+      "bytes": 49612,
+      "sha256": "a69d0c0d588e6c9230d81d2fda7519961cf27a7b0cddfedb2e2b7d33e296506a"
     },
     {
       "path": "host/src/org/cinevista/host/ImageExporter.java",
@@ -917,8 +942,8 @@
     },
     {
       "path": "tests/tools/test_warm_resume.py",
-      "bytes": 5514,
-      "sha256": "55817fa4f8df431a0c9360992dc8d1a93f015a17c7c211d13c7e815ebcc47a5d"
+      "bytes": 7088,
+      "sha256": "e1238b8d48814e4b4feb22ace4bdf6bea8b5adad8761d19baf174c366a206397"
     },
     {
       "path": "tests/tools/test_window_buffers.py",
@@ -1026,6 +1051,11 @@
       "sha256": "239707db1090b2bba6d41663e453bdd92ddd00e78cec927b2550204d6c2c372b"
     },
     {
+      "path": "tools/check_cxd_broadcast.py",
+      "bytes": 5272,
+      "sha256": "5b40efc2fadd64d8abee290b3771e4a1f7ae0632477788177a45d2073cfd0b02"
+    },
+    {
       "path": "tools/check_cxd_timer.py",
       "bytes": 4822,
       "sha256": "3ecee2c288b4c6653d6072415818673264ef80111d7a7ca89e250e6322d28c27"
@@ -1052,8 +1082,8 @@
     },
     {
       "path": "tools/community_warm_resume.py",
-      "bytes": 12318,
-      "sha256": "17997a0dc8d9b1c760d67e8922f32296477aa1bc4bd4e54e6fa40eb10663475d"
+      "bytes": 18453,
+      "sha256": "914bf9ee615c963809e70fbf6eac0ba503c34767a38efb5559d381478478b01b"
     },
     {
       "path": "tools/compat_lab/__init__.py",
@@ -1172,8 +1202,8 @@
     },
     {
       "path": "tools/virtual_camera.py",
-      "bytes": 13536,
-      "sha256": "d416146a67a1392c5e9e5649cb54faff7984479f55833e0a4f1f246873516d4d"
+      "bytes": 13838,
+      "sha256": "14d7edba48d7b584b534ff78b76fa8956f722a77d438b178b873514515a9a302"
     },
     {
       "path": "tools/virtual_camera_inputs/native-start.commands",
@@ -1182,8 +1212,8 @@
     },
     {
       "path": "tools/virtual_camera_ui/app.js",
-      "bytes": 8092,
-      "sha256": "209030325d9bd8bae91c148b537ed39279ddc54d29f197ae92b61e081ae3a277"
+      "bytes": 8805,
+      "sha256": "9f94d298b807292660ee03497d2bb7da8ce2520d261b5c8c6d89ef12a5191c9c"
     },
     {
       "path": "tools/virtual_camera_ui/index.html",
@@ -1197,8 +1227,8 @@
     },
     {
       "path": "tools/warm_checkpoint.py",
-      "bytes": 12643,
-      "sha256": "3da63cea4e1ad1f9fa55479ddc53f71d07799bd5979cca7105f31c808ce021e9"
+      "bytes": 11558,
+      "sha256": "9ad0d303e105633aa518d66c9220ca118f5af13305f18224649630d0e88e0760"
     },
     {
       "path": "tools/warm_resume.py",
@@ -1221,30 +1251,33 @@
     "verified_source_files": 207
   },
   "latest_research": {
-    "upstream_commit": "62cf3bc5dcb77cfe5ce34605a1ed883fe9ae3887",
-    "checkpoint_replayed": true,
-    "full_ddr_compared_bytes": 1073741824,
-    "cpu_register_sets_compared": 4,
-    "device_registers_compared": 7,
-    "stock_pending_mappings": 161,
-    "stock_pending_pages": 20150,
-    "nand_mapping_added_pages": 17,
-    "invalidate_span_pages": 560897,
-    "wdt_input_hz": 1000000,
+    "community_upstream": "62cf3bc5dcb77cfe5ce34605a1ed883fe9ae3887",
+    "strict_storage_hle": false,
+    "target_version": "ILCE-7RM2 4.01",
+    "four_cpus_online_two_console_runs": true,
+    "tlb_span_pages": 560897,
     "wdt_compare_ticks": 500500,
-    "same_checkpoint_http_replays": 2,
-    "divider_settings_checked": 8,
-    "irq_enable_settings_checked": 2,
-    "cross_clock_migration_observed_valid": false,
-    "original_desktop_observed": false,
-    "apk_installed": false,
-    "public_raw_evidence": false
+    "wdt_elapsed_ticks_for_flush": [
+      396127,
+      376541
+    ],
+    "halted_at_fault_pc": "0x3f019cb0",
+    "faulting_storage_register_offset": "0x410",
+    "community_series_patches_applied_and_compared": 5,
+    "community_compiled_files_matched": 5,
+    "coherence_reads_per_engine_and_mode": 68,
+    "host_tests": 137,
+    "reference_tests": 14,
+    "checkpoint_replayed": true,
+    "native_storage_mounted": false,
+    "android_desktop": false,
+    "apk_installed": false
   },
-  "latest_research_round": "R43",
-  "latest_research_new_boot_tests": 10,
-  "latest_research_controller_test_cases": 10,
+  "latest_research_round": "R44",
+  "latest_research_new_boot_tests": 2,
+  "latest_research_controller_test_cases": 0,
   "latest_research_instruction_slice_cases": 0,
-  "patch_count": 7,
+  "patch_count": 12,
   "qemu_source_match_scope": {
     "matched_files": 5,
     "checked_files": 6,

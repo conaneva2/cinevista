@@ -69,6 +69,33 @@ class CommunityWarmTests(unittest.TestCase):
         self.assertFalse(returned_on_saved_stack(rows, saved + 4, CALLER))
         self.assertFalse(returned_on_saved_stack(rows, saved, CALLER + 4))
 
+    def test_smp_requires_new_kernel_messages_and_online_mask_transition(self):
+        from community_warm_resume import device_progress
+        lines = [f'<6>[ 0.4000] CPU{i} is up'.encode() for i in (1, 2, 3)]
+        lines.append(b'<6>[ 0.4200] UDIF: resume start: mumindrv')
+        result = device_progress(lines, 1, 15)
+        self.assertTrue(result['four_online'])
+        self.assertTrue(result['storage_resume_entered'])
+        self.assertFalse(result['storage_resume_returned'])
+        for partial, before, after in [(lines[:2], 1, 15), (lines, 1, 3), (lines, 15, 15)]:
+            self.assertFalse(device_progress(partial, before, after)['four_online'])
+
+    def test_page_flush_requires_end_cursor_and_same_stack(self):
+        from unittest.mock import Mock
+        from community_warm_resume import FLUSH_RETURN, observe_resume_point
+        rsp = Mock()
+        rsp.command.return_value = 'OK'
+        rsp.register.return_value = 0x4000
+        frame = dict(start=0x1000, end=0x3000, end_cursor=0x3000, caller=FLUSH_RETURN, stack=0x4000)
+        for field, value in [('stack', 8), ('end_cursor', 0x2000), ('caller', 0)]:
+            invalid = dict(frame, **{field: value})
+            observe_resume_point(rsp, FLUSH_RETURN, 'T05thread:01;', invalid)
+            self.assertNotIn('returned_pages', invalid)
+        observe_resume_point(rsp, FLUSH_RETURN, 'T05thread:02;', frame)
+        self.assertNotIn('returned_pages', frame)
+        observe_resume_point(rsp, FLUSH_RETURN, 'T05thread:01;', frame)
+        self.assertEqual(frame['returned_pages'], 2)
+
     def test_ring_delta_ignores_old_text_and_handles_wrap(self):
         from community_warm_resume import fresh_log
         self.assertEqual(fresh_log((7, b'WARMBOOT'), (7, b'WARMBOOT')), b'')

@@ -969,9 +969,10 @@
         "docs/EMULATOR_BUILD.md",
         "docs/research/WARM_RESUME_401.md",
         "docs/research/COMMUNITY_WARM_401.md",
-        "docs/research/RESUME_CHECKPOINT_401.md"
+        "docs/research/RESUME_CHECKPOINT_401.md",
+        "docs/research/SMP_RESUME_401.md"
       ],
-      "note": "R43：原内核设备恢复点可重放，四核、1 GiB DDR、七项设备状态及看门狗复位已验证。修正通用定时器中断与分频。原生桌面和安装仍待后续硬件恢复。"
+      "note": "R44：4.01 原内核在关闭 A6000 存储代答时恢复四核，进入 mumindrv。重复获得同一 NAND 控制器复位访问异常，原生挂载、Android 与 APK 待验证。"
     },
     {
       "id": "G09",
@@ -1077,9 +1078,10 @@
         "docs/EMULATOR_BUILD.md",
         "docs/research/WARM_RESUME_401.md",
         "docs/research/COMMUNITY_WARM_401.md",
-        "docs/research/RESUME_CHECKPOINT_401.md"
+        "docs/research/RESUME_CHECKPOINT_401.md",
+        "docs/research/SMP_RESUME_401.md"
       ],
-      "note": "R43：原内核设备恢复点可重放，四核、1 GiB DDR、七项设备状态及看门狗复位已验证。修正通用定时器中断与分频。原生桌面和安装仍待后续硬件恢复。"
+      "note": "R44：4.01 原内核在关闭 A6000 存储代答时恢复四核，进入 mumindrv。重复获得同一 NAND 控制器复位访问异常，原生挂载、Android 与 APK 待验证。"
     },
     {
       "id": "G12",

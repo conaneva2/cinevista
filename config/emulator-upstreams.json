@@ -34,5 +34,25 @@
     "reviewed": "423179bd095abeb3280a43d6848645fce58cfa57",
     "scope": "A7R II 4.01 板级配置和启动实验",
     "fallback_repo": "ma1co/OpenMemories-CI"
+  },
+  {
+    "repo": "ma1co/OpenMemories-CI",
+    "reviewed": "4f8c6367a75e9afd02bc684425e3fbff424b2223",
+    "scope": "原厂更新系统启动测试"
+  },
+  {
+    "repo": "cokeenet/zve10-qemu",
+    "reviewed": "1ce17f3802aaa736d19ab0fe0d4b6917546baf9d",
+    "scope": "显示提交与帧验证方法，限 README 及两份专题审阅"
+  },
+  {
+    "repo": "chocotan/a7c2-qemu",
+    "reviewed": "b3ad9f3bbb001571d0e4669d88a3c931b43af352",
+    "scope": "机背、持久盘及摄录能力的验收参考"
+  },
+  {
+    "repo": "chocotan/a7c-qemu",
+    "reviewed": "5e7284e08de486f5279ff4f602fbc69c5ae90edb",
+    "scope": "菜单进入、返回、重入的帧对照参考"
   }
 ]

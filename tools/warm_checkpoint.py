@@ -11,7 +11,7 @@ import sys
 import tempfile
 import time
 
-from community_warm_resume import (ROOT, VECTOR, STAGES, DebugReader,
+from community_warm_resume import (ROOT, VECTOR, STAGES, DebugReader, Monitor,
                                    board_args, connect, digest, loader_rom, restore, returned_on_saved_stack,
                                    word, WBI_SHA)
 
@@ -20,37 +20,6 @@ REGS = {'wdt_ctrl': 0xf2402000, 'wdt_cmp': 0xf2402008, 'wdt_count': 0xf240200c,
         'timer1_ctrl': 0xf2403100, 'timer1_count': 0xf240310c, 'scu_ctrl': 0xf8000000,
         'reset_req': 0xf2915044}
 SCHEMA = 1
-
-
-class Monitor:
-    def __init__(self, stream):
-        self.stream = stream
-        self.events = []
-        if 'QMP' not in self.receive():
-            raise ValueError('缺少本机监控握手。')
-        self.call('qmp_capabilities')
-
-    def receive(self):
-        line = self.stream.readline(65536)
-        if not line or len(line) == 65536:
-            raise ValueError('本机监控记录不完整。')
-        return json.loads(line)
-
-    def call(self, name, **args):
-        self.stream.write(json.dumps({'execute': name, 'arguments': args}).encode() + b'\n')
-        self.stream.flush()
-        while True:
-            msg = self.receive()
-            if 'event' in msg:
-                self.events.append(msg)
-            elif 'return' in msg:
-                return msg['return']
-            else:
-                raise ValueError('QEMU ' + name + '：' + str(msg.get('error', {})))
-
-    def physical_word(self, address):
-        result = self.call('human-monitor-command', **{'command-line': 'xp /1xw ' + hex(address)})
-        return int(result.split(':', 1)[1].strip(), 16)
 
 
 @contextmanager

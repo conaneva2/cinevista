@@ -65,7 +65,8 @@ class Console:
 
     def has_community_engine(self):
         lock = json.loads((self.root / 'config/community-warm.lock.json').read_text())
-        return any((self.root / item['path']).is_file() for item in (lock, lock.get('timer_build', lock)))
+        profiles = [lock] + [lock[key] for key in ('timer_build', 'broadcast_build', 'smp_build') if key in lock]
+        return any((self.root / item['path']).is_file() for item in profiles)
 
     def start(self, mode='baseline'):
         with self.lock:
@@ -185,6 +186,9 @@ class Console:
                 if data['state'] == 'kernel_resumed':
                     result['linux'] = True
                     result['state'] = 'warm_watchdog' if data.get('stop_reason') == 'guest_watchdog_reset' else 'kernel_resumed'
+                    if (data.get('stop_reason') == 'data_abort' and
+                            data.get('broadcast', {}).get('storage_resume_entered')):
+                        result['state'] = 'warm_storage_abort'
                 elif data['state'] == 'guest_fault':
                     result['state'] = 'warm_fault'
                 elif data['state'] in ('host_error', 'qemu_exit'):

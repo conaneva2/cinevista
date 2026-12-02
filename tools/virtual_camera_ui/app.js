@@ -7,7 +7,7 @@ document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',(
 document.querySelectorAll('[data-move]').forEach(b=>b.addEventListener('click',()=>page(active+Number(b.dataset.move))));
 document.getElementById('select').addEventListener('click',()=>page(active));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){page(0);return;}if(['ArrowLeft','ArrowUp','ArrowRight','ArrowDown'].includes(e.key)){e.preventDefault();page(active+(['ArrowLeft','ArrowUp'].includes(e.key)?-1:1));}if(e.key==='Enter' && e.target===document.body)page(active);});
-const messages={checkpoint_replayed:['已重放设备恢复点','已核对恢复的寄存器、内存和看门狗复位。'],warm_watchdog:['内核已恢复，随后看门狗复位','4.01 原内核已进入 syscore_resume。'],kernel_resumed:['内核已恢复','4.01 原内核已进入 syscore_resume。'],warm_fault:['休眠恢复遇到处理器异常','已保存原内核的第一份异常报告。'],gpu_blocked:['等待 GPU 执行首批命令','已取到命令。当前模型停在执行前，窗口首帧尚未产生。'],stopped_by_user:['已停止实验','本次记录已保留。重新启动会创建新的实验进程。'],probe_incomplete:['启动检查尚未完成','在本次观察时限内未完成检查；不视为通过。'],off:['等待开机','按右上方的启动键，运行固件启动检查。'],running:['正在运行原版固件','正在读取本次启动的实际输出。'],probe_finished:['本轮启动检查结束','已记录驱动状态；完整 Android 和应用启动仍未通过。'],stopped_at_error:['固件停在原始错误','断言和错误处理保持启用。可切换到日志查看停点。'],host_error:['实验进程未完成','启动条件或实验进程发生错误，请检查本次日志目录。']};
+const messages={warm_storage_abort:['存储驱动恢复时遇到访问异常','内核已进入 mumindrv。'],checkpoint_replayed:['已重放设备恢复点','已核对恢复的寄存器、内存和看门狗复位。'],warm_watchdog:['内核已恢复，随后看门狗复位','4.01 原内核已进入 syscore_resume。'],kernel_resumed:['内核已恢复','4.01 原内核已进入 syscore_resume。'],warm_fault:['休眠恢复遇到处理器异常','已保存原内核的第一份异常报告。'],gpu_blocked:['等待 GPU 执行首批命令','已取到命令。当前模型停在执行前，窗口首帧尚未产生。'],stopped_by_user:['已停止实验','本次记录已保留。重新启动会创建新的实验进程。'],probe_incomplete:['启动检查尚未完成','在本次观察时限内未完成检查；不视为通过。'],off:['等待开机','按右上方的启动键，运行固件启动检查。'],running:['正在运行原版固件','正在读取本次启动的实际输出。'],probe_finished:['本轮启动检查结束','已记录驱动状态；完整 Android 和应用启动仍未通过。'],stopped_at_error:['固件停在原始错误','断言和错误处理保持启用。可切换到日志查看停点。'],host_error:['实验进程未完成','启动条件或实验进程发生错误，请检查本次日志目录。']};
 function render(s){state=s;const running=s.running;const [title,detail]=messages[s.state]||messages.off;document.getElementById('boot-title').textContent=title;document.getElementById('boot-detail').textContent=detail;document.getElementById('session-title').textContent=title;document.getElementById('session-detail').textContent=s.session?'记录编号：'+s.session:'每次启动使用独立进程和新的日志目录，最长观察 150 秒。';document.getElementById('running').textContent=running?'运行中':'待机';document.getElementById('power').innerHTML=running?'停止 <span>⏻</span>':'启动 <span>⏻</span>';document.getElementById('power').setAttribute('aria-label',running?'停止模拟器':'启动模拟器');document.getElementById('power').disabled=busy;document.getElementById('activity').classList.toggle('active',running);for(const [key,name] of [['linux','Linux'],['ulogio','日志服务'],['dmm','DMM']]){const el=document.getElementById(key);el.textContent=(s[key]?'✓ ':'○ ')+name;el.classList.toggle('passed',s[key]);}document.getElementById('serial').textContent=s.log||'启动后显示固件日志。';
   document.getElementById('warm-boot').disabled=running||busy;
   document.getElementById('checkpoint').disabled=running||busy;
@@ -24,6 +24,15 @@ function render(s){state=s;const running=s.running;const [title,detail]=messages
     if(report.state==='kernel_resumed'){
       document.getElementById('session-detail').textContent='已恢复原栈 '+report.saved_sp+'，返回 '+report.saved_caller+'。';
       document.getElementById('boot-detail').textContent='进入 syscore_resume'+(report.new_warmboot?'，本次日志写入 WARMBOOT。':'。');
+      const transfer=report.broadcast;
+      if(transfer?.returned_pages){
+        let detail='原内核完成 '+transfer.returned_pages.toLocaleString('zh-CN')+' 页地址转换清理。';
+        if(transfer.four_online) detail+='四个核心均已上线。';
+        else if(transfer.cpu1_entered_kernel) detail+='第二个核心已进入内核启动函数。';
+        else if(transfer.requested_cpu===1) detail+='主核心已请求启动第二个核心。';
+        else if(transfer.enabling_cpus) detail+='已开始恢复其他核心。';
+        document.getElementById('boot-detail').textContent=detail;
+      }
     }
   }
   if(s.mode==='warm' && s.resume?.fault){

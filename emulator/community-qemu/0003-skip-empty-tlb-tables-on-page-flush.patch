@@ -1,0 +1,19 @@
+--- a/accel/tcg/cputlb.c
++++ b/accel/tcg/cputlb.c
+@@ -540,10 +540,12 @@
+     tlb_debug("page addr: %016" VADDR_PRIx " mmu_map:0x%x\n", addr, idxmap);
+ 
+     qemu_spin_lock(&cpu->neg.tlb.c.lock);
+-    for (mmu_idx = 0; mmu_idx < NB_MMU_MODES; mmu_idx++) {
+-        if ((idxmap >> mmu_idx) & 1) {
+-            tlb_flush_page_locked(cpu, mmu_idx, addr);
+-        }
++    /* An index becomes dirty under this same lock when a translation is
++     * installed. A full flush clears it. Keep the jump-cache flush below
++     * even when no translation table has been populated. */
++    for (idxmap &= cpu->neg.tlb.c.dirty; idxmap; idxmap &= idxmap - 1) {
++        mmu_idx = ctz32(idxmap);
++        tlb_flush_page_locked(cpu, mmu_idx, addr);
+     }
+     qemu_spin_unlock(&cpu->neg.tlb.c.lock);
+ 

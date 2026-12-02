@@ -13,5 +13,18 @@
     "path": ".local/compat-lab/community-qemu-v10.1/timers-r43/qemu-system-arm",
     "sha256": "0421e2098a905f51b2028689122d2004fb30b72421cf69a2169a40e780cfb8fc",
     "patch": "emulator/community-qemu/0002-match-cxd-timer-control-fields.patch"
+  },
+  "broadcast_build": {
+    "path": ".local/compat-lab/community-qemu-v10.1/broadcast-dirty-bits/qemu-system-arm",
+    "sha256": "be883b88e8c5a13883853a262fde92d311f2b3c04fd374295db83e5c120792b1",
+    "patch": "emulator/community-qemu/0003-skip-empty-tlb-tables-on-page-flush.patch"
+  },
+  "smp_build": {
+    "path": ".local/compat-lab/community-qemu-v10.1/broadcast-smp-config/qemu-system-arm",
+    "sha256": "c8cb288233cdc13a419397e6091d7f020733275da1fa7ccbfc5ce220b50d4e6f",
+    "patches": [
+      "emulator/community-qemu/0004-reduce-round-robin-host-interval.patch",
+      "emulator/community-qemu/0005-allow-omitting-a6000-storage-responder.patch"
+    ]
   }
 }
