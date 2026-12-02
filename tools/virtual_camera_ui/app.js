@@ -13,6 +13,9 @@ function render(s){state=s;const running=s.running;const [title,detail]=messages
   const decoder=s.community_decoder;
   const compared={agrees:'逐条一致',differs:'内容不一致',unavailable:'读取失败',incomplete:'命令不完整',outside_capture_range:'超出范围',unobserved:'未取到命令'};
   document.getElementById('community-status').textContent=compared[decoder?.state] || '待核对';
+  const buffers=s.window_buffers;
+  const windowStates={not_listed:'驱动尚未列出管理区',unavailable:'未取得有效采样',invalid_range:'内存区间异常',ambiguous:'管理区待核对',unsampled:'待采样'};
+  document.getElementById('window-status').textContent=buffers?.state==='observed' ? buffers.slots.length+' 个活动缓冲' : (windowStates[buffers?.state] || '待采样');
   const batch=s.submission;
   document.getElementById('gpu-batch').textContent=batch?batch.units+' 组 / '+batch.size+' 字节':'待采样';
   document.getElementById('irq-count').textContent=s.gpu_interrupts==null?'待采样':s.gpu_interrupts+' 次';

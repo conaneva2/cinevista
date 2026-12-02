@@ -37,9 +37,14 @@ def read_first_batch(socket_path, submission):
     if not (0 < size == submission['units'] * 8 <= 2048 and
             0x80000000 <= address and address + size <= 0xc0000000):
         return {'state': 'outside_capture_range'}
-    # The only capture is the bounded batch already fetched by QEMU from RAM.
-    # The private socket and scratch file are removed with this run's directory.
-    scratch = socket_path.parent / 'first-batch'
+    return compare_batch(read_frozen_ram(socket_path, address, size), submission)
+
+
+def read_frozen_ram(socket_path, address, size):
+    """Read a bounded DDR slice with all guest CPUs stopped at the end of this run."""
+    if not (0 < size <= 2064 and 0x80000000 <= address and address + size <= 0xc0000000):
+        raise ValueError('只允许读取已核对的客体内存范围。')
+    scratch = socket_path.parent / 'ram-sample'
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
         connection.settimeout(2)
         connection.connect(str(socket_path))
@@ -59,4 +64,8 @@ def read_first_batch(socket_path, submission):
                         if 'return' not in response:
                             raise ValueError('本机 QEMU 无法完成读取。')
                         break
-    return compare_batch(scratch.read_bytes(), submission)
+    data = scratch.read_bytes()
+    scratch.unlink()
+    if len(data) != size:
+        raise ValueError('客体内存采样不完整。')
+    return data

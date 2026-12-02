@@ -17,7 +17,7 @@
   },
   "commands": {
     "path": "tools/virtual_camera_inputs/native-start.commands",
-    "sha256": "94475b326b270a0e8ca0ced7f38438ba4663dcea7383b238f0e278228366c2cd"
+    "sha256": "486df3d3734050887101d6158b80e77fd74f3aa2d5f2ad1cb1c8853005e87183"
   },
   "kemco": {
     "path": ".local/compat-lab/sugilite-window/kemco-fonts.txt",

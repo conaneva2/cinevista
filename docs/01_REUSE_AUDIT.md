@@ -1,3 +1,9 @@
+# 2026-12-02｜同代窗口资料和 A7R II 原参考分支（R40）
+
+跟踪范围现包括板级 QEMU、两项 A6000 研究、A5000、BIONZ X、A7 III 和 A7R II 专用实验。A7R II 的原 fork 返回 404，四份已使用文件可经同一提交在上游网络读取。总计 50185 字节与本地既存 SHA-256 记录逐项一致。该地址只能恢复固定版本，原作者后续分支状态未知。 [A7R II 固定提交](https://github.com/ma1co/OpenMemories-CI/tree/423179bd095abeb3280a43d6848645fce58cfa57)
+
+A5000 显示资料用于对照数据结构，字段依据 A7R II 原库验证，宿主读取工具独立实现。地址与结果见[构建说明](EMULATOR_BUILD.md)。
+
 # 2026-12-02｜R39 实际接入的上游组件
 
 MIT 的 ivica00/bionz-x-research 固定在 2ed05404，原样保留模块、MIT 许可证和字节哈希，仅调用主机解码器。voxivoid/a6000-qemu 固定在 62cf3bc5，调用外部 WBI 读取脚本；Oein 的资料保留作者与源链接。本轮采用既有 QEMU 和 fwtool，不新增包依赖。接入范围、验证和限制见[构建说明](EMULATOR_BUILD.md)。

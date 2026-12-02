@@ -43,6 +43,9 @@ export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 /usr/bin/bootin.elf &
 echo BOOTIN_PID=$!
 /bin/busybox sleep 15
+echo CV_MA_BEGIN
+/bin/busybox cat /proc/udm/ma_memspace_info
+echo CV_MA_STATUS=$?
 /bin/busybox cat /proc/interrupts
 /bin/busybox cat /proc/meminfo
 echo CV_LAB_DONE

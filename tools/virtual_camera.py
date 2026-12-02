@@ -138,7 +138,7 @@ class Console:
                     result['state'] = 'host_error'
                 elif not result['completed']:
                     result['state'] = 'probe_incomplete'
-        result.update(submission=None, nand_base_unchanged=None, community_decoder=None)
+        result.update(submission=None, nand_base_unchanged=None, community_decoder=None, window_buffers=None)
         if self.mode == 'native' and self.output:
             trace = self.output / 'mmio.log'
             if trace.is_file():
@@ -148,6 +148,7 @@ class Console:
                 data = json.loads(report.read_text())
                 result['nand_base_unchanged'] = data.get('nand_base_unchanged')
                 result['community_decoder'] = data.get('community_decoder')
+                result['window_buffers'] = data.get('window_buffers')
                 if not (running or self.user_stopped or result['error']):
                     if data['state'] == 'timed_out':
                         result['state'] = 'probe_incomplete'

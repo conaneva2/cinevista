@@ -11,7 +11,8 @@ import sys
 import time
 import tempfile
 
-from gpu_observation import read_first_batch
+from gpu_observation import read_first_batch, read_frozen_ram
+from window_buffers import inspect_live
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNS = ROOT / '.local/virtual-camera/sessions'
@@ -120,6 +121,13 @@ def run_probe(output, duration, socket_path):
                                     result['community_decoder'] = read_first_batch(socket_path, observed)
                                 except (OSError, ValueError) as exc:
                                     result['community_decoder'] = {'state': 'unavailable', 'error': str(exc)}
+                                try:
+                                    serial = (output / 'serial.log').read_text(errors='replace')
+                                    result['window_buffers'] = inspect_live(
+                                        serial, lambda address, size: read_frozen_ram(socket_path, address, size))
+                                except (OSError, ValueError) as exc:
+                                    result['window_buffers'] = {'state': 'unavailable', 'error': str(exc)}
+
 
                                 break
                         else:

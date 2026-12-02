@@ -968,7 +968,7 @@
         "docs/research/CONTINUATION.md",
         "docs/EMULATOR_BUILD.md"
       ],
-      "note": "R39：机背按键可启动原窗口实验。4.01 首包经社区解码器与快照核合；尚缺 GPU 执行到中断及 BOSS/持久存储；桌面和 APK 未通过。"
+      "note": "R40：快照已定位 Android 图层的两个窗口缓冲。实时启动仅见 gl_common，GPU 中断、原生挂载、桌面和 APK 仍待验证。"
     },
     {
       "id": "G09",
@@ -1073,7 +1073,7 @@
         "docs/research/CONTINUATION.md",
         "docs/EMULATOR_BUILD.md"
       ],
-      "note": "R39：机背按键可启动原窗口实验。4.01 首包经社区解码器与快照核合；尚缺 GPU 执行到中断及 BOSS/持久存储；桌面和 APK 未通过。"
+      "note": "R40：快照已定位 Android 图层的两个窗口缓冲。实时启动仅见 gl_common，GPU 中断、原生挂载、桌面和 APK 仍待验证。"
     },
     {
       "id": "G12",

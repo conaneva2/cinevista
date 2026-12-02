@@ -1,3 +1,5 @@
+> R40 已取得 4.01 原厂快照中的应用图层。实时启动到达首批 GPU 命令，下一项显示验收是原驱动产生完成中断、窗口管理区出现并发布新帧。[当前结果](../EMULATOR_BUILD.md)
+
 > R39 已用同一份 4.01 数据接入两个上游组件。后续先运行 `python3 tools/check_emulator_upstreams.py` 检查增量，再比对 GPU 访存时序和 BOSS 来源。[实测及接续条件](../EMULATOR_BUILD.md)
 
 # 接续开发与验收指南

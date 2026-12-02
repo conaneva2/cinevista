@@ -18,5 +18,21 @@
     "repo": "Derek2011cc/A7M3-Firmware-QEMU-Boot-Experiment",
     "reviewed": "cf97ab659aadf78fc16c52750aed3c23704d7e95",
     "scope": "后代显示栈的参考"
+  },
+  {
+    "repo": "ma1co/qemu",
+    "reviewed": "1909382c0d3533051cead7fde70ca8e84807ee14",
+    "scope": "实际构建使用的 CXD90014 板级模型"
+  },
+  {
+    "repo": "nicolvus/a6000-fw-decomp",
+    "reviewed": "a66897042545e0c3e018d1a0ad814b46587b36a7",
+    "scope": "A6000 正常唤醒记录和电脑暖启动实验"
+  },
+  {
+    "repo": "frozencaviar/OpenMemories-CI",
+    "reviewed": "423179bd095abeb3280a43d6848645fce58cfa57",
+    "scope": "A7R II 4.01 板级配置和启动实验",
+    "fallback_repo": "ma1co/OpenMemories-CI"
   }
 ]
