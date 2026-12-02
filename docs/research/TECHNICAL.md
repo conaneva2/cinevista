@@ -186,6 +186,14 @@ Oein 文档对 128 字节对象的硬件效果仍标为未确认。4.01 已恢�
 
 以上新增 9 项给出了 CPU 像素转换和驱动提交的参照。PSC 的物理填充宽度、末地址包含关系、错误应答与中断仍需执行端证据。首次四命令属于 P3D，先前在 4.01 已观察到它跳过前置 PSC。
 
+### 原生窗口库与暖启动复核
+
+4.01 原生窗口进程使用 libObj 自带的像素复制例程。沿小尺寸分派和交换缓冲两个调用点定位该函数后，单独执行原生版本。6 组目标缓冲、输入保护区与前述共享库结果逐字节一致。这个结果适用于表中的尺寸、位深和翻转参数，可作为模拟器解释相机窗口缓冲区的参考。
+
+A6000 社区公布的正常暖启动日志记录了 mumindrv 的恢复入口与出口。4.01 和 A6000 原 `nand.ko` 均从 `mumindrv_resume` 调用 `muminblk_resume`，后者先执行设备接口初始化，成功后进入 `mumin_devif_firm_reset`。两机原 `lld.ko` 的这条复位路径均操作 ARM7 复位线、进入等待并读取 firmware status。任一前置调用返回非零，块设备恢复就走错误分支。同代机型的 DDR 保留方案有助于定位恢复入口，4.01 的这条恢复路径仍依赖 BOSS 状态。参考[正常唤醒日志](https://github.com/nicolvus/a6000-fw-decomp/blob/a66897042545e0c3e018d1a0ad814b46587b36a7/analysis/camera-dumps/20261128-reanudacion-normal/klog.txt)和[作者的 PC 暖启动实现说明](https://github.com/nicolvus/a6000-fw-decomp/blob/a66897042545e0c3e018d1a0ad814b46587b36a7/analysis/emu-escalera-20261129/README.md)。
+
+作者另列出了 A6000 逻辑 NAND 备份的分区及哈希。公开目录内是索引与日志，其中没有对应的程序字节。此次仅查阅选定文本。[备份范围](https://github.com/nicolvus/a6000-fw-decomp/blob/a66897042545e0c3e018d1a0ad814b46587b36a7/analysis/camera-dumps/nand-20261105-total/README.md)
+
 ### BOSS 的新增交叉验证与限制
 
 voxivoid/a6000-qemu 的 NAND 协议文档给出了分操作参数，但文档内部分析基线是 A5000 1.10，不能因仓库名而沿用其几何或 ECC 阈值。新增核对的单块路径中，写入特定失败码 0xfffdfff9 对应失败掩码 0x80000000；擦除特定失败码 0xfffdfff8 也对应该掩码。A7R II 4.01 与 A6000 的原包装函数均有相应比较/输出分支。这是 Linux 侧单块返回值到上层掩码的规则，不能扩张为完整多块 BOSS 输出契约，也不说明 ECC 或总线错误怎样产生。

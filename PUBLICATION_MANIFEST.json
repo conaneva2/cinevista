@@ -97,8 +97,8 @@
     },
     {
       "path": "PROJECT_STATUS.md",
-      "bytes": 57267,
-      "sha256": "4c2494f1818c7dd0e8bce15d4c1d2ce98e60ee93a5179ef1ed3c931ffaced69c"
+      "bytes": 57354,
+      "sha256": "951efe5f554a4d9d419c6ed05b418187f3b315c3fd37124c00533906f4b6c691"
     },
     {
       "path": "README.md",
@@ -522,8 +522,8 @@
     },
     {
       "path": "docs/research/TECHNICAL.md",
-      "bytes": 78382,
-      "sha256": "32d819de024617caca47d73e944927f6d438c5ae44eb0471f571cec08f1405ef"
+      "bytes": 79999,
+      "sha256": "c521f72b95f0a7cfc196c9463d3016cd356d928e219b1caafc89b0896ffe401d"
     },
     {
       "path": "emulator/qemu/0001-tci-nonexec-buffer.patch",
@@ -1081,7 +1081,9 @@
     "controller_transfers": 0,
     "gpu_irq_producer_validated": false,
     "matching_boss_payloads_found": 0,
-    "public_raw_evidence": false
+    "public_raw_evidence": false,
+    "native_libobj_display_copy_cases": 6,
+    "warm_resume_modules_hash_checked": 4
   },
   "latest_research_round": "R38",
   "latest_research_new_boot_tests": 0,
