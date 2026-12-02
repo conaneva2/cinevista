@@ -1,0 +1,59 @@
+import io
+import json
+from pathlib import Path
+import struct
+import sys
+import tempfile
+from types import SimpleNamespace
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+from probe_warm_resume import first_fault, loader_rom, PM_STACK
+from warm_resume import ELF_HEADER, PROGRAM_HEADER, write_elf
+from virtual_camera import Console
+
+
+def section(address, data):
+    return SimpleNamespace(physicalAddr=address, size=len(data), contents=io.BytesIO(data))
+
+
+class WarmResumeTests(unittest.TestCase):
+    def test_only_saved_bytes_are_loaded_and_entry_is_physical(self):
+        start = 0x80038000
+        high = 0x88c00000
+        out = io.BytesIO()
+        write_elf(out, [section(high, b'12345678'), section(start, b'abcd')], high + 4)
+        data = out.getvalue()
+        header = ELF_HEADER.unpack_from(data)
+        self.assertEqual((header[4], header[10]), (high + 4, 2))
+        for i, (address, payload) in enumerate([(start, b'abcd'), (high, b'12345678')]):
+            kind, pos, va, pa, size, mem, _, _ = PROGRAM_HEADER.unpack_from(data, 52 + 32 * i)
+            self.assertEqual((kind, va, pa, size, mem), (1, address, address, len(payload), len(payload)))
+            self.assertEqual(data[pos:pos + size], payload)
+
+    def test_uncovered_or_overlapping_entries_are_rejected(self):
+        base = 0x80004000
+        for rows, entry in [([section(base, b'abcd')], base + 2),
+                            ([section(base, b'abcd'), section(base + 1, b'efgh')], base)]:
+            with self.assertRaises(ValueError):
+                write_elf(io.BytesIO(), rows, entry)
+
+    def test_loader_uses_two_literals_without_changing_saved_code(self):
+        self.assertEqual(struct.unpack('<4I', loader_rom(0x80052d1c)),
+                         (0xe59fd000, 0xe59ff000, PM_STACK, 0x80052d1c))
+
+    def test_first_fault_matches_its_own_record(self):
+        entry = 'Taking exception 3 [Prefetch Abort]\n'
+        self.assertIsNone(first_fault(entry + 'Taking exception 4 [Data Abort]\nwith DFSR 0x1 DFAR 0xff\n'))
+        self.assertEqual(first_fault(entry + 'with IFSR 0x2d IFAR 0x80052de4\n'),
+                         {'kind':'Prefetch Abort', 'status':45, 'address':0x80052de4})
+
+    def test_ui_reports_cpu_fault_without_promoting_to_desktop(self):
+        with tempfile.TemporaryDirectory() as name:
+            c = Console()
+            c.mode, c.output = 'warm', Path(name)
+            (c.output / 'result.json').write_text(json.dumps({'state':'guest_fault','fault':{'kind':'Prefetch Abort'}}))
+            state = c.status()
+            self.assertEqual(state['state'], 'warm_fault')
+            self.assertFalse(state['android'])
+            self.assertFalse(state['apk'])

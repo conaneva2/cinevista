@@ -70,11 +70,19 @@ class Console:
             if not (self.root / '.local/CAMERA_WRITE_HOLD').exists():
                 raise ValueError('缺少相机操作暂停标记，已停止。')
             name = 'console-' + time.strftime('%Y%m%dT%H%M%S') + '-' + secrets.token_hex(3)
-            if mode == 'native':
+            if mode in ('native', 'warm'):
                 parent = self.root / '.local/virtual-camera/sessions'
                 parent.mkdir(parents=True, exist_ok=True)
                 # The runner verifies every input before starting QEMU.
-                command = [sys.executable, str(self.root / 'tools/native_window.py'), '--session', name]
+                if mode == 'native':
+                    command = [sys.executable, str(self.root / 'tools/native_window.py'), '--session', name]
+                else:
+                    firmware = self.root / '.local/recovery-research'
+                    lock = json.loads((self.root / 'config/native-window.lock.json').read_text())
+                    command = [sys.executable, str(self.root / 'tools/probe_warm_resume.py'),
+                               '--qemu', str(self.root / lock['qemu']['path']),
+                               '--wbi', str(firmware / 'unpacked-4.01/firmware.tar_unpacked/0700_part_image/dev/nflasha5'),
+                               '--fwtool-root', str(firmware / 'source/fwtool.py-master'), '--report', str(parent / name)]
             elif mode == 'baseline':
                 for path, digest in self.config['inputs'].items():
                     source = self.root / path
@@ -157,6 +165,18 @@ class Console:
                         result['input_error'] = data.get('error', '')
                     elif result['completed'] and ((result['submission'] or {}).get('stop') or '').startswith('execution-unimplemented '):
                         result['state'] = 'gpu_blocked'
+        if self.mode == 'warm' and self.output and not (running or self.user_stopped):
+            report = self.output / 'result.json'
+            if report.is_file():
+                data = json.loads(report.read_text())
+                result['resume'] = data
+                if data['state'] == 'guest_fault':
+                    result['state'] = 'warm_fault'
+                elif data['state'] in ('host_error', 'qemu_exit'):
+                    result['state'] = 'host_error'
+                    result['input_error'] = data.get('error', '恢复实验提前结束。')
+                else:
+                    result['state'] = 'probe_incomplete'
         return result
 
 
@@ -194,13 +214,13 @@ def serve(port):
             expected = 'http://127.0.0.1:' + str(self.server.server_port)
             if not self.allowed() or origin not in (None, expected) or self.headers.get('X-Console-Token') != console.token:
                 return self.reply(403, {'error': '请从本机控制台操作。'})
-            if self.path not in ('/api/start', '/api/start-native', '/api/stop') or self.headers.get('Content-Length', '0') != '0':
+            if self.path not in ('/api/start', '/api/start-native', '/api/start-warm', '/api/stop') or self.headers.get('Content-Length', '0') != '0':
                 return self.reply(400, {'error': '不支持此操作。'})
             try:
                 if self.path == '/api/stop':
                     console.stop()
                 else:
-                    console.start('native' if self.path == '/api/start-native' else 'baseline')
+                    console.start({'/api/start': 'baseline', '/api/start-native': 'native', '/api/start-warm': 'warm'}[self.path])
                 self.reply(200, console.status())
             except (ValueError, OSError) as exc:
                 self.reply(409, {'error': str(exc)})

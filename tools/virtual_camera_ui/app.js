@@ -7,8 +7,15 @@ document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',(
 document.querySelectorAll('[data-move]').forEach(b=>b.addEventListener('click',()=>page(active+Number(b.dataset.move))));
 document.getElementById('select').addEventListener('click',()=>page(active));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){page(0);return;}if(['ArrowLeft','ArrowUp','ArrowRight','ArrowDown'].includes(e.key)){e.preventDefault();page(active+(['ArrowLeft','ArrowUp'].includes(e.key)?-1:1));}if(e.key==='Enter' && e.target===document.body)page(active);});
-const messages={gpu_blocked:['等待 GPU 执行首批命令','已取到命令。当前模型停在执行前，窗口首帧尚未产生。'],stopped_by_user:['已停止实验','本次记录已保留。重新启动会创建新的实验进程。'],probe_incomplete:['启动检查尚未完成','在本次观察时限内未完成检查；不视为通过。'],off:['等待开机','按右上方的启动键，运行固件启动检查。'],running:['正在运行原版固件','正在读取本次启动的实际输出。'],probe_finished:['本轮启动检查结束','已记录驱动状态；完整 Android 和应用启动仍未通过。'],stopped_at_error:['固件停在原始错误','断言和错误处理保持启用。可切换到日志查看停点。'],host_error:['实验进程未完成','启动条件或实验进程发生错误，请检查本次日志目录。']};
+const messages={warm_fault:['休眠恢复遇到处理器异常','已保存原内核的第一份异常报告。'],gpu_blocked:['等待 GPU 执行首批命令','已取到命令。当前模型停在执行前，窗口首帧尚未产生。'],stopped_by_user:['已停止实验','本次记录已保留。重新启动会创建新的实验进程。'],probe_incomplete:['启动检查尚未完成','在本次观察时限内未完成检查；不视为通过。'],off:['等待开机','按右上方的启动键，运行固件启动检查。'],running:['正在运行原版固件','正在读取本次启动的实际输出。'],probe_finished:['本轮启动检查结束','已记录驱动状态；完整 Android 和应用启动仍未通过。'],stopped_at_error:['固件停在原始错误','断言和错误处理保持启用。可切换到日志查看停点。'],host_error:['实验进程未完成','启动条件或实验进程发生错误，请检查本次日志目录。']};
 function render(s){state=s;const running=s.running;const [title,detail]=messages[s.state]||messages.off;document.getElementById('boot-title').textContent=title;document.getElementById('boot-detail').textContent=detail;document.getElementById('session-title').textContent=title;document.getElementById('session-detail').textContent=s.session?'记录编号：'+s.session:'每次启动使用独立进程和新的日志目录，最长观察 150 秒。';document.getElementById('running').textContent=running?'运行中':'待机';document.getElementById('power').innerHTML=running?'停止 <span>⏻</span>':'启动 <span>⏻</span>';document.getElementById('power').setAttribute('aria-label',running?'停止模拟器':'启动模拟器');document.getElementById('power').disabled=busy;document.getElementById('activity').classList.toggle('active',running);for(const [key,name] of [['linux','Linux'],['ulogio','日志服务'],['dmm','DMM']]){const el=document.getElementById(key);el.textContent=(s[key]?'✓ ':'○ ')+name;el.classList.toggle('passed',s[key]);}document.getElementById('serial').textContent=s.log||'启动后显示固件日志。';
+  document.getElementById('warm-boot').disabled=running||busy;
+  if(s.mode==='warm' && s.resume?.fault){
+    const f=s.resume.fault;
+    document.getElementById('boot-detail').textContent=f.kind+' · 0x'+f.address.toString(16);
+    document.getElementById('session-detail').textContent='原厂恢复入口 '+s.resume.image.entry+'，已载入 '+s.resume.image.sections+' 个内存区段。';
+    document.getElementById('serial').textContent=JSON.stringify(s.resume,null,2);
+  }
   document.getElementById('gles-status').textContent=s.gles?'已加载':'待采样';
   const decoder=s.community_decoder;
   const compared={agrees:'逐条一致',differs:'内容不一致',unavailable:'读取失败',incomplete:'命令不完整',outside_capture_range:'超出范围',unobserved:'未取到命令'};
@@ -30,5 +37,24 @@ function render(s){state=s;const running=s.running;const [title,detail]=messages
   if(s.input_error) document.getElementById('notice').textContent=s.input_error;
 }
 async function refresh(){try{const r=await fetch('/api/status');if(!r.ok)throw Error('无法读取控制台状态');render(await r.json());}catch(e){document.getElementById('notice').textContent=e.message;document.getElementById('power').disabled=true;}}
-document.getElementById('power').addEventListener('click',async()=>{if(!state||busy)return;busy=true;document.getElementById('power').disabled=true;document.getElementById('notice').textContent='';try{const r=await fetch(state.running?'/api/stop':'/api/start-native',{method:'POST',headers:{'X-Console-Token':state.token}});const s=await r.json();if(!r.ok)throw Error(s.error);render(s);}catch(e){document.getElementById('notice').textContent=e.message;}finally{busy=false;await refresh();}});
+async function startOrStop(path){
+  if(!state||busy)return;
+  busy=true;
+  document.getElementById('power').disabled=true;
+  document.getElementById('warm-boot').disabled=true;
+  document.getElementById('notice').textContent='';
+  try{
+    const response=await fetch(path,{method:'POST',headers:{'X-Console-Token':state.token}});
+    const update=await response.json();
+    if(!response.ok)throw Error(update.error);
+    render(update);
+  }catch(error){
+    document.getElementById('notice').textContent=error.message;
+  }finally{
+    busy=false;
+    await refresh();
+  }
+}
+document.getElementById('power').addEventListener('click',()=>startOrStop(state?.running?'/api/stop':'/api/start-native'));
+document.getElementById('warm-boot').addEventListener('click',()=>startOrStop('/api/start-warm'));
 refresh();setInterval(refresh,1500);

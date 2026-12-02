@@ -5,3 +5,5 @@
 aside details{margin-top:12px}aside summary{cursor:pointer;color:#785236}
 #gpu-commands{padding-left:20px;font:12px/1.8 ui-monospace,monospace}
 #gpu-commands li{margin:0}#gpu-commands li:before{content:none}
+
+.warm-boot{margin:16px 0 0;padding:8px 12px;border:1px solid #aaa69b;border-radius:5px;background:transparent;color:inherit;cursor:pointer}.warm-boot:disabled{opacity:.55;cursor:default}

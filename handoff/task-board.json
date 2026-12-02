@@ -966,9 +966,10 @@
         "docs/research/TECHNICAL.md",
         "docs/research/EVIDENCE.md",
         "docs/research/CONTINUATION.md",
-        "docs/EMULATOR_BUILD.md"
+        "docs/EMULATOR_BUILD.md",
+        "docs/research/WARM_RESUME_401.md"
       ],
-      "note": "R40：快照已定位 Android 图层的两个窗口缓冲。实时启动仅见 gl_common，GPU 中断、原生挂载、桌面和 APK 仍待验证。"
+      "note": "R41：机背可从 4.01 原厂快照恢复至开启 MMU，取指异常可复现。原厂 IRQ76 累计 36；实时图形、持久分区与 APK 仍未通过。"
     },
     {
       "id": "G09",
@@ -1071,9 +1072,10 @@
         "docs/research/TECHNICAL.md",
         "docs/research/EVIDENCE.md",
         "docs/research/CONTINUATION.md",
-        "docs/EMULATOR_BUILD.md"
+        "docs/EMULATOR_BUILD.md",
+        "docs/research/WARM_RESUME_401.md"
       ],
-      "note": "R40：快照已定位 Android 图层的两个窗口缓冲。实时启动仅见 gl_common，GPU 中断、原生挂载、桌面和 APK 仍待验证。"
+      "note": "R41：机背可从 4.01 原厂快照恢复至开启 MMU，取指异常可复现。原厂 IRQ76 累计 36；实时图形、持久分区与 APK 仍未通过。"
     },
     {
       "id": "G12",
