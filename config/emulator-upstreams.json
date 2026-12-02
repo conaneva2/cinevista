@@ -2,7 +2,7 @@
   {
     "repo": "voxivoid/a6000-qemu",
     "reviewed": "62cf3bc5dcb77cfe5ce34605a1ed883fe9ae3887",
-    "scope": "同代 CXD90014 存储、显示和输入"
+    "scope": "已接入四核暖启动模型与快照读取器；存储、显示和输入分别验证"
   },
   {
     "repo": "Oein/a5000-cfw",

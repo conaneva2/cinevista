@@ -16,7 +16,7 @@
 <div class="lcd-top"><span>电脑实验环境</span><span id="running">未启动</span></div>
 <nav aria-label="控制台页面"><button data-page="overview" class="selected">启动</button><button data-page="hardware">硬件</button><button data-page="apps">应用</button><button data-page="log">日志</button></nav>
 <section class="screen-page" id="overview"><div class="screen-symbol">⏻</div><h2 id="boot-title">等待开机</h2><p id="boot-detail">按右上方的启动键，运行固件启动检查。</p><div class="milestones"><span id="linux">○ Linux</span><span id="ulogio">○ 日志服务</span><span id="dmm">○ DMM</span></div></section>
-<section class="screen-page" id="hardware" hidden><h2>硬件配置</h2><dl><dt>处理器模型</dt><dd>Cortex-A5 · 1 个 Linux 核心</dd><dt>物理地址空间</dt><dd>1 GiB，保留固件专用区域</dd><dt>设置分区</dt><dd>13 MiB 临时配额</dd><dt>运算速度</dt><dd>尚未与真机标定</dd></dl><p>整颗芯片含 4 核；其余核心和影像硬件尚未完整模拟。</p></section>
+<section class="screen-page" id="hardware" hidden><h2>硬件配置</h2><dl><dt>处理器模型</dt><dd id="cpu-profile">Cortex-A5 · 冷启动配置为 1 核</dd><dt>物理地址空间</dt><dd>1 GiB，保留固件专用区域</dd><dt>设置分区</dt><dd>13 MiB 临时配额</dd><dt>运算速度</dt><dd>尚未与真机标定</dd></dl><p>原厂快照恢复实验可使用社区四核模型。</p></section>
 <section class="screen-page" id="apps" hidden><h2>应用测试</h2><p>需要 Sony 核心服务、Android 桌面及持久数据分区先通过验证。</p><button class="install" disabled>安装并启动 APK · 尚未就绪</button><p class="small">目前没有执行 APK，不能据此判断应用不会闪退，也不能解除真机安装暂停。</p></section>
 <section class="screen-page" id="log" hidden><h2>本次启动的真实日志</h2><pre id="serial">启动后显示固件日志。</pre></section>
 <div class="lcd-bottom"><span id="page-label">启动检查</span><span>宿主控制台 · 非固件背屏</span></div>

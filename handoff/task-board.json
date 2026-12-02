@@ -967,9 +967,10 @@
         "docs/research/EVIDENCE.md",
         "docs/research/CONTINUATION.md",
         "docs/EMULATOR_BUILD.md",
-        "docs/research/WARM_RESUME_401.md"
+        "docs/research/WARM_RESUME_401.md",
+        "docs/research/COMMUNITY_WARM_401.md"
       ],
-      "note": "R41：机背可从 4.01 原厂快照恢复至开启 MMU，取指异常可复现。原厂 IRQ76 累计 36；实时图形、持久分区与 APK 仍未通过。"
+      "note": "R42：社区四核模型实际恢复 4.01 原内核至系统设备回调；NAND 配置解除映射后逐页清理期间看门狗复位。实时窗口、持久分区和 APK 仍待验证。"
     },
     {
       "id": "G09",
@@ -1073,9 +1074,10 @@
         "docs/research/EVIDENCE.md",
         "docs/research/CONTINUATION.md",
         "docs/EMULATOR_BUILD.md",
-        "docs/research/WARM_RESUME_401.md"
+        "docs/research/WARM_RESUME_401.md",
+        "docs/research/COMMUNITY_WARM_401.md"
       ],
-      "note": "R41：机背可从 4.01 原厂快照恢复至开启 MMU，取指异常可复现。原厂 IRQ76 累计 36；实时图形、持久分区与 APK 仍未通过。"
+      "note": "R42：社区四核模型实际恢复 4.01 原内核至系统设备回调；NAND 配置解除映射后逐页清理期间看门狗复位。实时窗口、持久分区和 APK 仍待验证。"
     },
     {
       "id": "G12",

@@ -76,6 +76,9 @@ class Console:
                 # The runner verifies every input before starting QEMU.
                 if mode == 'native':
                     command = [sys.executable, str(self.root / 'tools/native_window.py'), '--session', name]
+                elif (self.root / json.loads((self.root / 'config/community-warm.lock.json').read_text())['path']).is_file():
+                    command = [sys.executable, str(self.root / 'tools/community_warm_resume.py'),
+                               '--report', str(parent / name)]
                 else:
                     firmware = self.root / '.local/recovery-research'
                     lock = json.loads((self.root / 'config/native-window.lock.json').read_text())
@@ -170,7 +173,12 @@ class Console:
             if report.is_file():
                 data = json.loads(report.read_text())
                 result['resume'] = data
-                if data['state'] == 'guest_fault':
+                if data.get('configured_cpus'):
+                    result['profile'] = dict(result['profile'], emulated_linux_cpus=data['configured_cpus'])
+                if data['state'] == 'kernel_resumed':
+                    result['linux'] = True
+                    result['state'] = 'warm_watchdog' if data.get('stop_reason') == 'guest_watchdog_reset' else 'kernel_resumed'
+                elif data['state'] == 'guest_fault':
                     result['state'] = 'warm_fault'
                 elif data['state'] in ('host_error', 'qemu_exit'):
                     result['state'] = 'host_error'

@@ -57,3 +57,30 @@ class WarmResumeTests(unittest.TestCase):
             self.assertEqual(state['state'], 'warm_fault')
             self.assertFalse(state['android'])
             self.assertFalse(state['apk'])
+
+
+class CommunityWarmTests(unittest.TestCase):
+    def test_return_requires_saved_frame_and_syscore(self):
+        from community_warm_resume import CALLER, STAGES, returned_on_saved_stack
+        saved = 0x4d5dfe60
+        rows = [{'pc': hex(pc), 'sp': hex(sp)} for pc, sp in zip(STAGES, [0, saved, saved + 40, 0])]
+        self.assertTrue(returned_on_saved_stack(rows, saved, CALLER))
+        self.assertFalse(returned_on_saved_stack(rows[:-1], saved, CALLER))
+        self.assertFalse(returned_on_saved_stack(rows, saved + 4, CALLER))
+        self.assertFalse(returned_on_saved_stack(rows, saved, CALLER + 4))
+
+    def test_ring_delta_ignores_old_text_and_handles_wrap(self):
+        from community_warm_resume import fresh_log
+        self.assertEqual(fresh_log((7, b'WARMBOOT'), (7, b'WARMBOOT')), b'')
+        self.assertEqual(fresh_log((0xffffffff, b'12345678'), (1, b'b234567a')), b'ab')
+
+    def test_ui_reports_watchdog_with_android_still_pending(self):
+        with tempfile.TemporaryDirectory() as name:
+            c = Console()
+            c.mode, c.output = 'warm', Path(name)
+            (c.output / 'result.json').write_text(json.dumps({'state': 'kernel_resumed', 'stop_reason': 'guest_watchdog_reset'}))
+            status = c.status()
+            self.assertEqual(status['state'], 'warm_watchdog')
+            self.assertTrue(status['linux'])
+            self.assertFalse(status['android'])
+            self.assertFalse(status['apk'])
