@@ -3,5 +3,15 @@
   "upstream_commit": "62cf3bc5dcb77cfe5ce34605a1ed883fe9ae3887",
   "qemu_commit": "f8b2f64e2336a28bf0d50b6ef8a7d8c013e9bcf3",
   "path": ".local/compat-lab/community-qemu-v10.1/build/qemu-system-arm",
-  "sha256": "4528c2990974e595d6a1e7536e91de9d8df7c28083be00c7c224040f268e793e"
+  "sha256": "4528c2990974e595d6a1e7536e91de9d8df7c28083be00c7c224040f268e793e",
+  "checkpoint_build": {
+    "path": ".local/compat-lab/community-qemu-v10.1/checkpoint-r43/qemu-system-arm",
+    "sha256": "e9808b1d35c433813b2041e5adb031419e16f6b5f29de8611c1554e32a82b5d1",
+    "patch": "emulator/community-qemu/0001-preserve-cxd-timer-sysctl-across-checkpoints.patch"
+  },
+  "timer_build": {
+    "path": ".local/compat-lab/community-qemu-v10.1/timers-r43/qemu-system-arm",
+    "sha256": "0421e2098a905f51b2028689122d2004fb30b72421cf69a2169a40e780cfb8fc",
+    "patch": "emulator/community-qemu/0002-match-cxd-timer-control-fields.patch"
+  }
 }

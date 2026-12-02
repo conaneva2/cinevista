@@ -84,3 +84,29 @@ class CommunityWarmTests(unittest.TestCase):
             self.assertTrue(status['linux'])
             self.assertFalse(status['android'])
             self.assertFalse(status['apk'])
+
+
+class CheckpointTests(unittest.TestCase):
+    def test_replay_needs_equal_cpu_memory_and_device_readback(self):
+        from warm_checkpoint import compare
+        record = {'ram_sha256': 'a', 'cores': ['b'], 'devices': {
+            'wdt_ctrl': 0x80001012, 'wdt_cmp': 500500, 'wdt_count': 200500}}
+        self.assertEqual(compare(record, record), 300000)
+        for key, val in [('ram_sha256', 'x'), ('cores', ['x']),
+                         ('devices', dict(record['devices'], wdt_count=200501))]:
+            with self.assertRaises(ValueError):
+                compare(record, dict(record, **{key: val}))
+        broken = dict(record, devices=dict(record['devices'], wdt_ctrl=0))
+        with self.assertRaises(ValueError):
+            compare(broken, broken)
+
+    def test_checkpoint_status_keeps_android_and_install_gates_closed(self):
+        with tempfile.TemporaryDirectory() as name:
+            c = Console()
+            c.mode, c.output = 'checkpoint', Path(name)
+            (c.output / 'result.json').write_text(json.dumps({'state': 'checkpoint_replayed', 'verified_cpus': 4}))
+            result = c.status()
+            self.assertTrue(result['linux'])
+            self.assertFalse(result['android'])
+            self.assertFalse(result['apk'])
+            self.assertEqual(result['state'], 'checkpoint_replayed')

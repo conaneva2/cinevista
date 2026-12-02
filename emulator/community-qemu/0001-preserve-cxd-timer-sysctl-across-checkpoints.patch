@@ -1,0 +1,92 @@
+--- a/hw/timer/cxd4115_timer.c
++++ b/hw/timer/cxd4115_timer.c
+@@ -243,6 +243,44 @@
+     }
+ }
+ 
++static const VMStateDescription vmstate_cxd_channel = {
++    .name = "cxd4115-channel",
++    .version_id = 1,
++    .minimum_version_id = 1,
++    .fields = (const VMStateField[]) {
++        VMSTATE_UINT32(ctrl, CXDChan),
++        VMSTATE_UINT32(cmp, CXDChan),
++        VMSTATE_UINT32(base_count, CXDChan),
++        VMSTATE_INT64(base_ns, CXDChan),
++        VMSTATE_BOOL(running, CXDChan),
++        VMSTATE_BOOL(pending, CXDChan),
++        VMSTATE_TIMER_PTR(timer, CXDChan),
++        VMSTATE_END_OF_LIST()
++    }
++};
++
++static int cxd_timer_post_load(void *opaque, int version_id)
++{
++    CXD4115TimerState *s = opaque;
++    for (unsigned i = 0; i < MIN(s->nch, CXD_NCH); i++) {
++        chan_update_irq(&s->ch[i]);
++    }
++    return 0;
++}
++
++static const VMStateDescription vmstate_cxd_timer = {
++    .name = TYPE_CXD4115_TIMER,
++    .version_id = 1,
++    .minimum_version_id = 1,
++    .post_load = cxd_timer_post_load,
++    .fields = (const VMStateField[]) {
++        VMSTATE_UINT32_EQUAL(nch, CXD4115TimerState, "timer channel count"),
++        VMSTATE_STRUCT_ARRAY(ch, CXD4115TimerState, CXD_NCH, 0,
++                             vmstate_cxd_channel, CXDChan),
++        VMSTATE_END_OF_LIST()
++    }
++};
++
+ static const Property cxd_props[] = {
+     DEFINE_PROP_UINT32("num-channels", CXD4115TimerState, nch, CXD_NCH),
+     DEFINE_PROP_BOOL("watchdog", CXD4115TimerState, wdt, false),
+@@ -251,6 +289,7 @@
+ static void cxd_class_init(ObjectClass *klass, const void *data)
+ {
+     DeviceClass *dc = DEVICE_CLASS(klass);
++    dc->vmsd = &vmstate_cxd_timer;
+     device_class_set_legacy_reset(dc, cxd_reset);
+     device_class_set_props(dc, cxd_props);
+ }
+--- a/hw/misc/cxd90014_sysctl.c
++++ b/hw/misc/cxd90014_sysctl.c
+@@ -20,6 +20,7 @@
+ #include "qemu/module.h"
+ #include "qom/object.h"
+ #include "system/runstate.h"
++#include "migration/vmstate.h"
+ 
+ #define TYPE_CXD90014_SYSCTL "cxd90014-sysctl"
+ OBJECT_DECLARE_SIMPLE_TYPE(CXDSysctlState, CXD90014_SYSCTL)
+@@ -103,6 +104,18 @@
+     sysbus_init_mmio(SYS_BUS_DEVICE(obj), &s->iomem);
+ }
+ 
++static const VMStateDescription vmstate_cxd_sysctl = {
++    .name = TYPE_CXD90014_SYSCTL,
++    .version_id = 1,
++    .minimum_version_id = 1,
++    .fields = (const VMStateField[]) {
++        VMSTATE_UINT32_EQUAL(chip_id, CXDSysctlState, "chip ID"),
++        VMSTATE_UINT32(rstreq, CXDSysctlState),
++        VMSTATE_UINT32_ARRAY(regs, CXDSysctlState, NREGS),
++        VMSTATE_END_OF_LIST()
++    }
++};
++
+ static const Property sc_props[] = {
+     DEFINE_PROP_UINT32("chip-id", CXDSysctlState, chip_id, 0x00000500),
+     DEFINE_PROP_BOOL("sd-present", CXDSysctlState, sd_present, false),
+@@ -111,6 +124,7 @@
+ static void sc_class_init(ObjectClass *klass, const void *data)
+ {
+     DeviceClass *dc = DEVICE_CLASS(klass);
++    dc->vmsd = &vmstate_cxd_sysctl;
+     device_class_set_legacy_reset(dc, sc_reset);
+     device_class_set_props(dc, sc_props);
+ }

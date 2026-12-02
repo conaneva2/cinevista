@@ -1,0 +1,52 @@
+--- a/hw/timer/cxd4115_timer.c
++++ b/hw/timer/cxd4115_timer.c
+@@ -5,8 +5,8 @@
+  * (cxd90014_timer_early_init / ext_timer_* / cxd4115_read_cycles):
+  *
+  *   base + 0x100*ch
+- *     +0x0  CTRL   bit12 START, bit8 RELOAD-on-match, bit4 ONESHOT(with bit8),
+- *                  bit1 IRQ enable, bits[1:0] also prescaler select
++ *     +0x0  CTRL   bit12 START, bit8 interrupt enable, bits[5:4] counter mode,
++ *                  bits[2:0] select the divider from /1 to /128
+  *                  observed values: 0x1031 free-run clocksource (2 MHz),
+  *                                   0x1102 periodic tick (1 MHz),
+  *                                   0x0112/0x1112 one-shot event (1 MHz)
+@@ -44,9 +44,9 @@
+ #define CXD_BASE_HZ 4000000ULL
+ 
+ #define CTRL_START  (1u << 12)
+-#define CTRL_RELOAD (1u << 8)
++#define CTRL_MODE   (3u << 4)
+ #define CTRL_ONESHT (1u << 4)
+-#define CTRL_IRQEN  (1u << 1)
++#define CTRL_IRQEN  (1u << 8)
+ #define CTRL_FREE   (1u << 5)   /* keep counting through a match [hypothesis] */
+ 
+ typedef struct CXDChan {
+@@ -72,7 +72,7 @@
+ 
+ static uint64_t chan_hz(CXDChan *c)
+ {
+-    return CXD_BASE_HZ >> (c->ctrl & 3);
++    return CXD_BASE_HZ >> (c->ctrl & 7);
+ }
+ 
+ static uint32_t chan_count(CXDChan *c)
+@@ -100,7 +100,7 @@
+     uint32_t now_cnt = chan_count(c);
+     uint32_t delta = c->cmp - now_cnt;   /* wraps naturally */
+     if (delta == 0) {
+-        delta = ((c->ctrl & CTRL_RELOAD) && !(c->ctrl & CTRL_FREE)) ?
++        delta = ((c->ctrl & CTRL_MODE) == 0) ?
+                 c->cmp : 0xffffffffu;
+         if (delta == 0) {
+             delta = 1;
+@@ -124,7 +124,7 @@
+         c->running = false;
+         return;
+     }
+-    if ((c->ctrl & CTRL_RELOAD) && !(c->ctrl & CTRL_FREE)) {
++    if (!(c->ctrl & CTRL_FREE)) {
+         c->base_count = 0;
+         c->base_ns = now;
+         if (c->ctrl & CTRL_ONESHT) {

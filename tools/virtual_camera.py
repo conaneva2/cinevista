@@ -63,6 +63,10 @@ class Console:
     def running(self):
         return self.process is not None and self.process.poll() is None
 
+    def has_community_engine(self):
+        lock = json.loads((self.root / 'config/community-warm.lock.json').read_text())
+        return any((self.root / item['path']).is_file() for item in (lock, lock.get('timer_build', lock)))
+
     def start(self, mode='baseline'):
         with self.lock:
             if self.running():
@@ -70,13 +74,16 @@ class Console:
             if not (self.root / '.local/CAMERA_WRITE_HOLD').exists():
                 raise ValueError('缺少相机操作暂停标记，已停止。')
             name = 'console-' + time.strftime('%Y%m%dT%H%M%S') + '-' + secrets.token_hex(3)
-            if mode in ('native', 'warm'):
+            if mode in ('native', 'warm', 'checkpoint'):
                 parent = self.root / '.local/virtual-camera/sessions'
                 parent.mkdir(parents=True, exist_ok=True)
                 # The runner verifies every input before starting QEMU.
                 if mode == 'native':
                     command = [sys.executable, str(self.root / 'tools/native_window.py'), '--session', name]
-                elif (self.root / json.loads((self.root / 'config/community-warm.lock.json').read_text())['path']).is_file():
+                elif mode == 'checkpoint':
+                    command = [sys.executable, str(self.root / 'tools/warm_checkpoint.py'),
+                               '--report', str(parent / name)]
+                elif self.has_community_engine():
                     command = [sys.executable, str(self.root / 'tools/community_warm_resume.py'),
                                '--report', str(parent / name)]
                 else:
@@ -185,6 +192,20 @@ class Console:
                     result['input_error'] = data.get('error', '恢复实验提前结束。')
                 else:
                     result['state'] = 'probe_incomplete'
+        if self.mode == 'checkpoint' and self.output and not (running or self.user_stopped):
+            report = self.output / 'result.json'
+            if report.is_file():
+                data = json.loads(report.read_text())
+                result['checkpoint'] = data
+                if data.get('state') == 'checkpoint_replayed':
+                    result['state'] = 'checkpoint_replayed'
+                    result['linux'] = True
+                    result['profile'] = dict(result['profile'], emulated_linux_cpus=data['verified_cpus'])
+                elif data.get('state') == 'host_error':
+                    result['state'] = 'host_error'
+                    result['input_error'] = data.get('error', '')
+                else:
+                    result['state'] = 'probe_incomplete'
         return result
 
 
@@ -222,13 +243,13 @@ def serve(port):
             expected = 'http://127.0.0.1:' + str(self.server.server_port)
             if not self.allowed() or origin not in (None, expected) or self.headers.get('X-Console-Token') != console.token:
                 return self.reply(403, {'error': '请从本机控制台操作。'})
-            if self.path not in ('/api/start', '/api/start-native', '/api/start-warm', '/api/stop') or self.headers.get('Content-Length', '0') != '0':
+            if self.path not in ('/api/start', '/api/start-native', '/api/start-warm', '/api/checkpoint', '/api/stop') or self.headers.get('Content-Length', '0') != '0':
                 return self.reply(400, {'error': '不支持此操作。'})
             try:
                 if self.path == '/api/stop':
                     console.stop()
                 else:
-                    console.start({'/api/start': 'baseline', '/api/start-native': 'native', '/api/start-warm': 'warm'}[self.path])
+                    console.start({'/api/start': 'baseline', '/api/start-native': 'native', '/api/start-warm': 'warm', '/api/checkpoint': 'checkpoint'}[self.path])
                 self.reply(200, console.status())
             except (ValueError, OSError) as exc:
                 self.reply(409, {'error': str(exc)})

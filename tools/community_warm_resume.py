@@ -186,19 +186,32 @@ def observe(process, work, memory, wbi, read_wbi, header, report, entry_bytes):
         report['descriptor_after'] = hex(word(memory, descriptor_addr))
 
 
+def board_args(qemu, kern, work):
+    return [str(qemu), '-machine', 'sony-a6000,wifi=off,memory-backend=a6k.ddr', '-object',
+            'memory-backend-file,id=a6k.ddr,size=1G,mem-path=' + str(work / 'ddr') + ',share=on',
+            '-smp', '4', '-kernel', str(kern), '-nodefaults', '-display', 'none', '-nic', 'none',
+            '-monitor', 'none', '-serial', 'none', '-no-reboot', '-S', '-d', 'guest_errors',
+            '-device', 'loader,file=' + str(work / 'entry') + ',addr=0xc0020000,force-raw=on,cpu-num=0',
+            '-gdb', 'unix:' + str(work / 'cpu') + ',server=on,wait=off',
+            '-qmp', 'unix:' + str(work / 'events') + ',server=on,wait=off']
+
+
 def probe(root=ROOT):
     lock = json.loads((root / 'config/community-warm.lock.json').read_text())
     kernel = json.loads((root / 'config/native-window.lock.json').read_text())['kernel']
     base = root / '.local/recovery-research'
     wbi = base / 'unpacked-4.01/firmware.tar_unpacked/0700_part_image/dev/nflasha5'
-    qemu, kern = root / lock['path'], root / kernel['path']
-    for path, expected in [(qemu, lock['sha256']), (kern, kernel['sha256']), (wbi, WBI_SHA)]:
+    timer_build = lock.get('timer_build')
+    engine = timer_build if timer_build and (root / timer_build['path']).is_file() else lock
+    qemu, kern = root / engine['path'], root / kernel['path']
+    for path, expected in [(qemu, engine['sha256']), (kern, kernel['sha256']), (wbi, WBI_SHA)]:
         if digest(path) != expected:
             raise ValueError('输入哈希与已验证的构建不匹配：' + path.name)
     sys.path.insert(0, str(base / 'source/fwtool.py-master'))
     from fwtool.sony.wbi import readWbi, WbiHeader
     report = {'engine': lock['upstream'], 'commit': lock['upstream_commit'], 'state': 'incomplete',
-              'configured_cpus': 4, 'stops': []}
+              'configured_cpus': 4, 'stops': [], 'qemu_sha256': engine['sha256'],
+              'timer_profile': 'sony_401' if engine is timer_build else 'community'}
     with tempfile.TemporaryDirectory(prefix='cv-wbi-', dir='/tmp') as name, wbi.open('rb') as source:
         work = Path(name)
         header = WbiHeader.unpack(source)
@@ -208,13 +221,7 @@ def probe(root=ROOT):
         (work / 'entry').write_bytes(loader_rom(header.resumeVector))
         with (work / 'ddr').open('x+b', buffering=0) as memory, (work / 'board.log').open('w+b') as log:
             memory.truncate(DDR_END - DDR_START)
-            args = [str(qemu), '-machine', 'sony-a6000,wifi=off,memory-backend=a6k.ddr', '-object',
-                    'memory-backend-file,id=a6k.ddr,size=1G,mem-path=' + str(work / 'ddr') + ',share=on',
-                    '-smp', '4', '-kernel', str(kern), '-nodefaults', '-display', 'none', '-nic', 'none',
-                    '-monitor', 'none', '-serial', 'none', '-no-reboot', '-S', '-d', 'guest_errors',
-                    '-device', 'loader,file=' + str(work / 'entry') + ',addr=0xc0020000,force-raw=on,cpu-num=0',
-                    '-gdb', 'unix:' + str(work / 'cpu') + ',server=on,wait=off',
-                    '-qmp', 'unix:' + str(work / 'events') + ',server=on,wait=off']
+            args = board_args(qemu, kern, work)
             proc = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=log)
             try:
                 limit = time.monotonic() + 8
