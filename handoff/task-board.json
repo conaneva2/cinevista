@@ -970,9 +970,10 @@
         "docs/research/WARM_RESUME_401.md",
         "docs/research/COMMUNITY_WARM_401.md",
         "docs/research/RESUME_CHECKPOINT_401.md",
-        "docs/research/SMP_RESUME_401.md"
+        "docs/research/SMP_RESUME_401.md",
+        "docs/research/NAND_RESET_RESUME_401.md"
       ],
-      "note": "R44：4.01 原内核在关闭 A6000 存储代答时恢复四核，进入 mumindrv。重复获得同一 NAND 控制器复位访问异常，原生挂载、Android 与 APK 待验证。"
+      "note": "R45：4.01 原内核已在社区四核板型上发出 NAND 复位命令。只读虚拟介质的完成位置位，原驱动等待的 IRQ172 计数没有增加。部分运行提前在恢复次级核心时被看门狗复位。 原生挂载、桌面和 APK 仍待验证。"
     },
     {
       "id": "G09",
@@ -1079,9 +1080,10 @@
         "docs/research/WARM_RESUME_401.md",
         "docs/research/COMMUNITY_WARM_401.md",
         "docs/research/RESUME_CHECKPOINT_401.md",
-        "docs/research/SMP_RESUME_401.md"
+        "docs/research/SMP_RESUME_401.md",
+        "docs/research/NAND_RESET_RESUME_401.md"
       ],
-      "note": "R44：4.01 原内核在关闭 A6000 存储代答时恢复四核，进入 mumindrv。重复获得同一 NAND 控制器复位访问异常，原生挂载、Android 与 APK 待验证。"
+      "note": "R45：4.01 原内核已在社区四核板型上发出 NAND 复位命令。只读虚拟介质的完成位置位，原驱动等待的 IRQ172 计数没有增加。部分运行提前在恢复次级核心时被看门狗复位。 原生挂载、桌面和 APK 仍待验证。"
     },
     {
       "id": "G12",

@@ -60,6 +60,21 @@ class WarmResumeTests(unittest.TestCase):
 
 
 class CommunityWarmTests(unittest.TestCase):
+    def test_reset_wait_requires_matching_guest_observations(self):
+        from community_warm_resume import waiting_for_masked_reset
+        counts = [0, 4, 0, 0]
+        command = dict(r3=1, r4=0xc2840000, status=0)
+        wait = dict(r3=1, status=8192, enable=8, global_enable=1)
+        samples = dict(command=command, irq_wait=wait)
+        report = dict(stop_reason='guest_watchdog_reset', nand_base_unchanged=True, nand_samples=samples,
+                      broadcast=dict(four_online=True, storage_resume_entered=True),
+                      nand_irq172_before=counts, nand_irq172_after=counts)
+        self.assertTrue(waiting_for_masked_reset(report))
+        for change in (dict(stop_reason='data_abort'), dict(nand_irq172_after=[1, 4, 0, 0]),
+                       dict(nand_samples=dict(samples, returned={})), dict(nand_base_unchanged=False),
+                       dict(nand_samples=dict(samples, irq_wait=dict(wait, enable=8192)))):
+            self.assertFalse(waiting_for_masked_reset(dict(report, **change)))
+
     def test_return_requires_saved_frame_and_syscore(self):
         from community_warm_resume import CALLER, STAGES, returned_on_saved_stack
         saved = 0x4d5dfe60

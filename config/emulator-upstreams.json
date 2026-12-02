@@ -54,5 +54,10 @@
     "repo": "chocotan/a7c-qemu",
     "reviewed": "5e7284e08de486f5279ff4f602fbc69c5ae90edb",
     "scope": "菜单进入、返回、重入的帧对照参考"
+  },
+  {
+    "repo": "BI2QFA/a6300_updater_emu",
+    "reviewed": "f3191b789ad1497e59da9014cf5d85ffd2549f3f",
+    "scope": "A6300 的 Windows 更新系统启动器。已审阅启动组织，依赖修改内核，尚无 4.01 运行验收。"
   }
 ]

@@ -26,5 +26,11 @@
       "emulator/community-qemu/0004-reduce-round-robin-host-interval.patch",
       "emulator/community-qemu/0005-allow-omitting-a6000-storage-responder.patch"
     ]
+  },
+  "storage_reset_build": {
+    "path": ".local/compat-lab/community-qemu-v10.1/warm-reset-r45/qemu-system-arm",
+    "sha256": "868352a8daa53694555be1882cee026c6e7607b9e63139eb634b20245484702e",
+    "patch": "emulator/community-qemu/0006-model-bank-zero-reset-and-irq.patch",
+    "lld_sha256": "4f6768b6d58be7d08bae896a2400edbaf9739a1f147ad6bd8f34aebc64302cff"
   }
 }

@@ -19,6 +19,7 @@ import threading
 import time
 
 from native_window import first_submission
+from community_warm_resume import waiting_for_masked_reset
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'tools/virtual_camera_ui'
@@ -65,7 +66,8 @@ class Console:
 
     def has_community_engine(self):
         lock = json.loads((self.root / 'config/community-warm.lock.json').read_text())
-        profiles = [lock] + [lock[key] for key in ('timer_build', 'broadcast_build', 'smp_build') if key in lock]
+        profiles = [lock] + [lock[key] for key in ('timer_build', 'broadcast_build', 'smp_build',
+                                                   'storage_reset_build') if key in lock]
         return any((self.root / item['path']).is_file() for item in profiles)
 
     def start(self, mode='baseline'):
@@ -185,10 +187,13 @@ class Console:
                     result['profile'] = dict(result['profile'], emulated_linux_cpus=data['configured_cpus'])
                 if data['state'] == 'kernel_resumed':
                     result['linux'] = True
+                    result['nand_base_unchanged'] = data.get('nand_base_unchanged')
                     result['state'] = 'warm_watchdog' if data.get('stop_reason') == 'guest_watchdog_reset' else 'kernel_resumed'
                     if (data.get('stop_reason') == 'data_abort' and
                             data.get('broadcast', {}).get('storage_resume_entered')):
                         result['state'] = 'warm_storage_abort'
+                    elif waiting_for_masked_reset(data):
+                        result['state'] = 'warm_storage_irq_wait'
                 elif data['state'] == 'guest_fault':
                     result['state'] = 'warm_fault'
                 elif data['state'] in ('host_error', 'qemu_exit'):

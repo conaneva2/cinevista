@@ -1,0 +1,197 @@
+--- a/hw/arm/sony_a6000.c
++++ b/hw/arm/sony_a6000.c
+@@ -2310,6 +2310,11 @@
+         memory_region_init_ram(&s->nand_config, NULL, "a6k.nand-config",
+                                sizeof(uint32_t), &error_fatal);
+         memory_region_add_subregion(sysmem, 0x202a0, &s->nand_config);
++        dev = qdev_new("cxd90014-nand-reset");
++        object_property_add_child(OBJECT(ms), "nand-reset", OBJECT(dev));
++        sysbus_realize_and_unref(SYS_BUS_DEVICE(dev), &error_fatal);
++        sysbus_mmio_map_overlap(SYS_BUS_DEVICE(dev), 0, 0x20000, -1);
++        sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0, pic[GIC_ID(172)]);
+     }
+ 
+     /* Provisioning window: a host image (e.g. backup/NAND.BIN, the logical
+--- a/hw/block/meson.build
++++ b/hw/block/meson.build
+@@ -19,4 +19,4 @@
+ system_ss.add(when: 'CONFIG_VHOST_USER_BLK', if_true: files('virtio-blk-common.c'))
+ 
+ subdir('dataplane')
+-system_ss.add(when: 'CONFIG_CXD90014_NAND', if_true: files('cxd90014_nand.c'))
++system_ss.add(when: 'CONFIG_CXD90014_NAND', if_true: files('cxd90014_nand.c', 'cxd90014_nand_reset.c'))
+--- /dev/null
++++ b/hw/block/cxd90014_nand_reset.c
+@@ -0,0 +1,172 @@
++/* SPDX-License-Identifier: GPL-2.0-or-later */
++/* Direct bank-zero reset path for the CXD90014 warm-resume experiment. */
++#include "qemu/osdep.h"
++#include "block/aio.h"
++#include "hw/irq.h"
++#include "hw/qdev-properties.h"
++#include "hw/qdev-properties-system.h"
++#include "hw/sysbus.h"
++#include "system/block-backend.h"
++#include "qemu/main-loop.h"
++
++#define TYPE_CXD_NAND_RESET "cxd90014-nand-reset"
++OBJECT_DECLARE_SIMPLE_TYPE(CXDResetState, CXD_NAND_RESET)
++
++enum {
++    DEVICE_RESET = 0x000,
++    GLOBAL_INT_ENABLE = 0x0f0,
++    TRANSFER_PARAMETER = 0x2b0,
++    BANK_STATUS = 0x410,
++    BANK_ENABLE = 0x420,
++    RESET_COMPLETE = 1U << 13,
++};
++
++struct CXDResetState {
++    SysBusDevice parent_obj;
++    MemoryRegion regs;
++    BlockBackend *bank0;
++    qemu_irq irq;
++    QEMUBH *completion;
++    uint32_t parameter;
++    uint32_t global_enable;
++    uint32_t enable;
++    uint32_t status;
++    bool resetting;
++};
++
++static void update_irq(CXDResetState *s)
++{
++    qemu_set_irq(s->irq, (s->global_enable & 1) && (s->enable & s->status));
++}
++
++static void complete_reset(void *opaque)
++{
++    CXDResetState *s = opaque;
++
++    if (s->resetting && s->bank0 && blk_is_inserted(s->bank0)) {
++        s->status |= RESET_COMPLETE;
++        update_irq(s);
++    }
++    s->resetting = false;
++}
++
++static MemTxResult reset_read(void *opaque, hwaddr offset, uint64_t *value,
++                              unsigned size, MemTxAttrs attrs)
++{
++    CXDResetState *s = opaque;
++
++    switch (offset) {
++    case GLOBAL_INT_ENABLE:
++        *value = s->global_enable;
++        return MEMTX_OK;
++    case TRANSFER_PARAMETER:
++        *value = s->parameter;
++        return MEMTX_OK;
++    case BANK_STATUS:
++        *value = s->status;
++        return MEMTX_OK;
++    case BANK_ENABLE:
++        *value = s->enable;
++        return MEMTX_OK;
++    default:
++        return MEMTX_DECODE_ERROR;
++    }
++}
++
++static MemTxResult reset_write(void *opaque, hwaddr offset, uint64_t value,
++                               unsigned size, MemTxAttrs attrs)
++{
++    CXDResetState *s = opaque;
++
++    switch (offset) {
++    case DEVICE_RESET:
++        if (value == 1 && s->bank0 && blk_is_inserted(s->bank0) && !s->resetting) {
++            /* Only idle bank zero has a modeled reset operation. Schedule its
++             * completion independently of status reads and interrupt masks. */
++            s->resetting = true;
++            qemu_bh_schedule(s->completion);
++        }
++        break;
++    case GLOBAL_INT_ENABLE:
++        s->global_enable = value;
++        update_irq(s);
++        break;
++    case TRANSFER_PARAMETER:
++        s->parameter = value;
++        break;
++    case BANK_STATUS:
++        s->status &= ~(uint32_t)value;
++        update_irq(s);
++        break;
++    case BANK_ENABLE:
++        s->enable = value;
++        update_irq(s);
++        break;
++    default:
++        return MEMTX_DECODE_ERROR;
++    }
++    return MEMTX_OK;
++}
++
++static const MemoryRegionOps reset_ops = {
++    .read_with_attrs = reset_read,
++    .write_with_attrs = reset_write,
++    .endianness = DEVICE_LITTLE_ENDIAN,
++    .valid = { .min_access_size = 4, .max_access_size = 4 },
++    .impl = { .min_access_size = 4, .max_access_size = 4 },
++};
++
++static void reset_device(DeviceState *dev)
++{
++    CXDResetState *s = CXD_NAND_RESET(dev);
++
++    qemu_bh_cancel(s->completion);
++    s->resetting = false;
++    s->global_enable = 0;
++    s->enable = 0;
++    s->status = 0;
++    s->parameter = 0;
++    update_irq(s);
++}
++
++static void reset_init(Object *obj)
++{
++    CXDResetState *s = CXD_NAND_RESET(obj);
++
++    s->completion = qemu_bh_new(complete_reset, s);
++    memory_region_init_io(&s->regs, obj, &reset_ops, s, TYPE_CXD_NAND_RESET, 0x1000);
++    sysbus_init_mmio(SYS_BUS_DEVICE(obj), &s->regs);
++    sysbus_init_irq(SYS_BUS_DEVICE(obj), &s->irq);
++}
++
++static void reset_finalize(Object *obj)
++{
++    qemu_bh_delete(CXD_NAND_RESET(obj)->completion);
++}
++
++static const Property reset_properties[] = {
++    DEFINE_PROP_DRIVE("bank0", CXDResetState, bank0),
++};
++
++static void reset_class_init(ObjectClass *klass, const void *data)
++{
++    DeviceClass *dc = DEVICE_CLASS(klass);
++
++    device_class_set_legacy_reset(dc, reset_device);
++    device_class_set_props(dc, reset_properties);
++}
++
++static const TypeInfo reset_info = {
++    .name = TYPE_CXD_NAND_RESET,
++    .parent = TYPE_SYS_BUS_DEVICE,
++    .instance_size = sizeof(CXDResetState),
++    .instance_init = reset_init,
++    .instance_finalize = reset_finalize,
++    .class_init = reset_class_init,
++};
++
++static void register_reset_type(void)
++{
++    type_register_static(&reset_info);
++}
++type_init(register_reset_type)

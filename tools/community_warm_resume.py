@@ -23,6 +23,8 @@ STAGES = {VECTOR: 'cxd90014_cpu_resume_ssboot', AFTER_MMU: 'resume_after_mmu',
 FLUSH_ENTRY, FLUSH_BARRIER, FLUSH_RETURN = 0x40049ecc, 0x40049ef0, 0x400438b4
 ENABLE_CPUS, BOOT_SECONDARY, SECONDARY_START = 0x402d7330, 0x402df0d8, 0x402debf0
 NAND_CONFIG = 0x14013b
+NAND_RESET, NAND_IRQ_WAIT, NAND_POLL, NAND_WAIT_RETURN = 0x3f019d24, 0x3f019a04, 0x3f019b2c, 0x3f019d30
+NAND_POINTS = {NAND_RESET: 'command', NAND_IRQ_WAIT: 'irq_wait', NAND_POLL: 'poll', NAND_WAIT_RETURN: 'returned'}
 DPM_NOIRQ = 0x401cb810
 RESUME_POINTS = (FLUSH_ENTRY, FLUSH_BARRIER, FLUSH_RETURN, ENABLE_CPUS, BOOT_SECONDARY, SECONDARY_START)
 EXCEPTIONS = {0xffff000c: 'prefetch_abort', 0xffff0010: 'data_abort'}
@@ -207,7 +209,41 @@ def connect(path, stack):
     return sock
 
 
-def observe(process, work, memory, wbi, read_wbi, header, report, entry_bytes):
+def sample_nand(rsp, monitor, pc, signal, samples, instructions):
+    if not signal.startswith('T05') or 'thread:01' not in signal[3:].split(';'):
+        return
+    if rsp.command('Hg01') != 'OK' or rsp.command(f'm{pc:x},4') != instructions[pc]:
+        raise ValueError('存储观测点与 4.01 原驱动不符。')
+    samples[NAND_POINTS[pc]] = dict(r3=rsp.register(3), r4=rsp.register(4), status=monitor.physical_word(0x20410),
+                                    enable=monitor.physical_word(0x20420), global_enable=monitor.physical_word(0x200f0))
+
+
+def nand_irq_counts(memory):
+    # irq_to_desc and kstat_irqs_cpu in the pinned kernel give the descriptor
+    # stride, pointer member and per-CPU offsets. Read the original four slots.
+    desc = 0x803d03e0 + 160 * 172
+    if word(memory, desc) != 172:
+        raise ValueError('4.01 的 NAND 中断描述符不符。')
+    counter = word(memory, desc + 40)
+    offsets = [word(memory, 0x803db4f0 + 4 * cpu) for cpu in range(4)]
+    return [word(memory, ((counter + off) & 0xffffffff) + 0x40000000) for off in offsets]
+
+
+def waiting_for_masked_reset(report):
+    samples = report.get('nand_samples', {})
+    command, wait = samples.get('command', {}), samples.get('irq_wait', {})
+    progress = report.get('broadcast', {})
+    return bool(report.get('stop_reason') == 'guest_watchdog_reset'
+            and progress.get('four_online') and progress.get('storage_resume_entered')
+            and not progress.get('storage_resume_returned') and report.get('nand_base_unchanged') is True
+            and command.get('r3') == 1 and command.get('r4') == 0xc2840000 and command.get('status') == 0
+            and wait.get('r3') == 1 and wait.get('status') == 0x2000
+            and wait.get('enable') == 8 and wait.get('global_enable') == 1
+            and report.get('nand_irq172_before') == report.get('nand_irq172_after') == [0, 4, 0, 0]
+            and 'returned' not in samples and 'poll' not in samples)
+
+
+def observe(process, work, memory, wbi, read_wbi, header, report, entry_bytes, nand_instructions=None):
     with ExitStack() as cleanup:
         rsp = DebugReader(connect(work / 'cpu', cleanup))
         cleanup.callback(rsp.stream.close)
@@ -218,7 +254,7 @@ def observe(process, work, memory, wbi, read_wbi, header, report, entry_bytes):
         if rsp.register(15) != PM_STACK or rsp.command('mc0020000,10') != loader_rom(VECTOR).hex():
             raise ValueError('复位入口与本机加载器不符。')
         report['image'] = restore(memory, read_wbi(wbi), header)
-        strict = report.get('storage_profile') == 'config_word_only'
+        strict = report.get('storage_profile') in ('config_word_only', 'direct_reset_bank0')
         if strict:
             if (word(memory, 0x8041f008) != NAND_CONFIG
                     or rsp.command('m202a0,4') != struct.pack('<I', NAND_CONFIG).hex()
@@ -253,6 +289,8 @@ def observe(process, work, memory, wbi, read_wbi, header, report, entry_bytes):
             # The stock online mask and three new log lines cover all secondary cores.
             # Avoid halting every core in the middle of that scheduler handshake.
             points = {FLUSH_ENTRY, FLUSH_BARRIER, FLUSH_RETURN, DPM_NOIRQ}
+        if report.get('storage_profile') == 'direct_reset_bank0':
+            report['nand_irq172_before'] = nand_irq_counts(memory)
         for addr in points:
             rsp.breakpoint(addr, True)
         try:
@@ -266,10 +304,19 @@ def observe(process, work, memory, wbi, read_wbi, header, report, entry_bytes):
                         # ARM data-abort banked LR points eight bytes past the faulting instruction.
                         report['last_stop']['fault_pc'] = hex((rsp.register(14) - 8) & 0xffffffff)
                     break
-                observe_resume_point(rsp, pc, sig, report['broadcast'])
+                if pc in NAND_POINTS:
+                    sample_nand(rsp, monitor, pc, sig, report['nand_samples'], nand_instructions)
+                else:
+                    observe_resume_point(rsp, pc, sig, report['broadcast'])
                 if strict and pc in (FLUSH_ENTRY, FLUSH_RETURN, DPM_NOIRQ):
                     label = {FLUSH_ENTRY: 'flush_entry', FLUSH_RETURN: 'flush_return', DPM_NOIRQ: 'device_resume'}[pc]
                     report['broadcast'].setdefault('wdt_ticks', {})[label] = monitor.physical_word(0xf240200c)
+                if pc == DPM_NOIRQ and nand_instructions and report['broadcast'].get('device_resume_noirq'):
+                    # lld runs in the later device callback. Keep these breakpoints
+                    # out of the preceding page flush and secondary-core handshake.
+                    for address in NAND_POINTS:
+                        rsp.breakpoint(address, True)
+                    points.update(NAND_POINTS)
                 rsp.breakpoint(pc, False)
                 points.remove(pc)
         except (EOFError, ConnectionResetError, BrokenPipeError):
@@ -292,6 +339,8 @@ def observe(process, work, memory, wbi, read_wbi, header, report, entry_bytes):
                 line.endswith(b'] CPU1: Booted secondary processor') for line in new_lines)
         if strict:
             report['broadcast'].update(device_progress(new_lines, before_mask, online_mask(memory)))
+        if report.get('storage_profile') == 'direct_reset_bank0':
+            report['nand_irq172_after'] = nand_irq_counts(memory)
         report['descriptor_after'] = hex(word(memory, descriptor_addr))
 
 
@@ -311,20 +360,41 @@ def board_args(qemu, kern, work, *, strict=False):
     return args
 
 
+def bank_args(bank):
+    return ['-drive', 'if=none,id=cvbank,format=raw,readonly=on,file=' + str(bank).replace(',', ',,'),
+            '-global', 'cxd90014-nand-reset.bank0=cvbank']
+
+
 def probe(root=ROOT):
     lock = json.loads((root / 'config/community-warm.lock.json').read_text())
-    kernel = json.loads((root / 'config/native-window.lock.json').read_text())['kernel']
+    inputs = json.loads((root / 'config/native-window.lock.json').read_text())
+    kernel = inputs['kernel']
     base = root / '.local/recovery-research'
     wbi = base / 'unpacked-4.01/firmware.tar_unpacked/0700_part_image/dev/nflasha5'
     timer_build = lock.get('timer_build')
     broadcast_build = lock.get('broadcast_build')
     smp_build = lock.get('smp_build')
-    engine = next((item for item in (smp_build, broadcast_build, timer_build)
+    reset_build = lock.get('storage_reset_build')
+    engine = next((item for item in (reset_build, smp_build, broadcast_build, timer_build)
                    if item and (root / item['path']).is_file()), lock)
     qemu, kern = root / engine['path'], root / kernel['path']
     for path, expected in [(qemu, engine['sha256']), (kern, kernel['sha256']), (wbi, WBI_SHA)]:
         if digest(path) != expected:
             raise ValueError('输入哈希与已验证的构建不匹配：' + path.name)
+    bank = None
+    nand_instructions = None
+    if engine is reset_build:
+        module = wbi.parent / 'nflasha7_unpacked_unpacked/kmod/lld.ko'
+        if digest(module) != reset_build['lld_sha256']:
+            raise ValueError('NAND 观测点依赖匹配的 4.01 lld 模块。')
+        # Fixed ELF .text offset and restored address for precisely this module.
+        with module.open('rb') as driver:
+            nand_instructions = {pc: os.pread(driver.fileno(), 4, 52 + pc - 0x3f011000).hex()
+                                 for pc in NAND_POINTS}
+        media = inputs['nand']
+        bank = root / media['path']
+        if digest(bank) != media['sha256']:
+            raise ValueError('虚拟 NAND 基盘与已核实的介质不符。')
     sys.path.insert(0, str(base / 'source/fwtool.py-master'))
     from fwtool.sony.wbi import readWbi, WbiHeader
     report = {'engine': lock['upstream'], 'commit': lock['upstream_commit'], 'state': 'incomplete',
@@ -332,7 +402,9 @@ def probe(root=ROOT):
               'timer_profile': 'community' if engine is lock else 'sony_401'}
     if engine is smp_build:
         report.update(storage_profile='config_word_only', host_rr_interval_ms=1)
-    if engine in (smp_build, broadcast_build):
+    if engine is reset_build:
+        report.update(storage_profile='direct_reset_bank0', host_rr_interval_ms=1, nand_samples={})
+    if engine in (reset_build, smp_build, broadcast_build):
         report.update(broadcast_profile='populated_tables_rr', broadcast={})
     with tempfile.TemporaryDirectory(prefix='cv-wbi-', dir='/tmp') as name, wbi.open('rb') as source:
         work = Path(name)
@@ -343,8 +415,10 @@ def probe(root=ROOT):
         (work / 'entry').write_bytes(loader_rom(header.resumeVector))
         with (work / 'ddr').open('x+b', buffering=0) as memory, (work / 'board.log').open('w+b') as log:
             memory.truncate(DDR_END - DDR_START)
-            args = board_args(qemu, kern, work, strict=engine is smp_build)
-            if engine in (smp_build, broadcast_build):
+            args = board_args(qemu, kern, work, strict=engine in (reset_build, smp_build))
+            if bank is not None:
+                args.extend(bank_args(bank))
+            if engine in (reset_build, smp_build, broadcast_build):
                 args.extend(['-accel', 'tcg,thread=single'])
             proc = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=log)
             try:
@@ -353,7 +427,7 @@ def probe(root=ROOT):
                     if proc.poll() is not None or time.monotonic() >= limit:
                         raise ValueError('社区 QEMU 板级初始化失败。')
                     time.sleep(0.02)
-                observe(proc, work, memory, source, readWbi, header, report, entry_bytes)
+                observe(proc, work, memory, source, readWbi, header, report, entry_bytes, nand_instructions)
             finally:
                 if proc.poll() is None:
                     proc.terminate()
@@ -366,6 +440,10 @@ def probe(root=ROOT):
             if (report.get('stop_reason') == 'guest-reset' and
                     any(b'cxd4115-wdt: watchdog expired, resetting system' in line for line in log)):
                 report['stop_reason'] = 'guest_watchdog_reset'
+    if bank is not None:
+        report['nand_base_unchanged'] = digest(bank) == media['sha256']
+        if not report['nand_base_unchanged']:
+            raise ValueError('启动前后虚拟 NAND 基盘校验不符。')
     return report
 
 
